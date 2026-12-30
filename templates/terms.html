@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+  <nav aria-label="Breadcrumb" class="mb-6 flex items-center gap-2 text-xs text-ink/60">
+    <a href="{{ url_for('index') }}" class="hover:text-ink transition-colors">Home</a>
+    <span>/</span>
+    <span class="text-ink font-semibold">Terms</span>
+  </nav>
+
+  <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-ink mb-1">Terms of Service</h1>
+  <p class="text-xs text-ink/50 mb-6">Last updated: December 2026</p>
+
+  <div role="note" class="mb-8 rounded-xl border border-marigold/40 bg-marigold/10 text-ink px-4 py-3 text-sm leading-relaxed">
+    This document reflects how NEYZAJ GLOBAL currently works. It is provided as a working draft and has not been
+    reviewed by a lawyer - please have it reviewed before relying on it for legal or regulatory compliance.
+  </div>
+
+  <div class="space-y-7 text-sm text-ink/80 leading-relaxed">
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">1. What NEYZAJ GLOBAL is</h2>
+      <p>NEYZAJ GLOBAL is a multi-vendor marketplace connecting independent sellers with buyers for both digital
+        downloads (eBooks, templates, courses, planners, designs) and physical goods. We provide the platform;
+        sellers are independent third parties responsible for the products and listings they create.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">2. Accounts</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li>You must provide accurate account information and keep your password secure. You're responsible for
+          activity on your account.</li>
+        <li>Accounts may be suspended if we find evidence of fraud, abuse, or repeated policy violations. A
+          suspended account loses access immediately, on every page, the next time it's checked.</li>
+        <li>Changing your password signs you out on every other device, as a security measure.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">3. Selling on NEYZAJ GLOBAL</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li>Every listing is reviewed by our team before it goes live, and may be rejected or later archived if it
+          no longer meets our standards.</li>
+        <li>NEYZAJ GLOBAL takes a {{ commission_pct }}% commission on each sale; sellers keep the remainder.</li>
+        <li>Before receiving payouts, sellers must complete business verification (KYB) - submitting a business
+          name, registration/tax ID, and country, and optionally a supporting document, for admin review.</li>
+        <li>Seller earnings are held for {{ payout_hold_days }} days per order before becoming eligible for payout,
+          to allow time for disputes or chargebacks to surface.</li>
+        <li>You may not purchase your own listings, use multiple accounts to inflate sales, or list items you don't
+          have the right to sell.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">4. Orders, delivery &amp; refunds</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li>Digital products are unlocked for download once your order's payment is confirmed.</li>
+        <li>Physical products are shipped by the seller to the address you provide at checkout; delivery times and
+          methods are set by the seller.</li>
+        <li>Refunds are handled case by case - contact us{% if support_email %} at <a href="mailto:{{ support_email }}" class="text-lagoon hover:underline">{{ support_email }}</a>{% endif %}
+          with your order details if something arrived defective, not as described, or wasn't delivered.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">5. Prohibited conduct</h2>
+      <p>You may not use the platform to commit fraud, infringe intellectual property, sell prohibited or illegal
+        items, attempt to bypass security controls, or interfere with other users' accounts or listings.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">6. Intellectual property</h2>
+      <p>Sellers retain ownership of the products they list but grant NEYZAJ GLOBAL the right to display and
+        distribute them through the platform. You may not upload content you don't have the rights to sell.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">7. Liability</h2>
+      <p>NEYZAJ GLOBAL provides the marketplace as-is. We are not responsible for disputes between buyers and
+        sellers beyond what's described above, or for losses arising from a seller's products or conduct.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">8. Changes to these terms</h2>
+      <p>We may update these terms as the platform evolves. Continuing to use NEYZAJ GLOBAL after changes take
+        effect means you accept the updated terms.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">9. Contact</h2>
+      <p>Questions about these terms? <a href="{{ url_for('contact') }}" class="text-lagoon hover:underline">Contact us</a>{% if support_email %} or email <a href="mailto:{{ support_email }}" class="text-lagoon hover:underline">{{ support_email }}</a>{% endif %}.</p>
+    </section>
+  </div>
+</section>
+{% endblock %}

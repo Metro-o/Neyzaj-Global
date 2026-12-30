@@ -1,0 +1,76 @@
+{% extends "admin_shell.html" %}
+
+{% block page %}
+<section class="px-4 sm:px-6 py-8 md:py-12">
+  <div class="mb-6">
+    <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-admintext">Sessions</h1>
+    <p class="text-admintext2 text-sm mt-0.5">Every signed-in session across admins, sellers, and buyers. Force logout any device you don't recognize.</p>
+  </div>
+
+  <div class="rounded-2xl bg-adminpanel border border-adminline shadow-panel overflow-x-auto">
+    <table class="w-full text-left border-collapse min-w-[860px]">
+      <thead>
+        <tr class="border-b border-adminline text-xs font-bold uppercase text-admintext2">
+          <th class="py-3 pl-5 pr-4">Actor</th>
+          <th class="py-3 px-4">Role</th>
+          <th class="py-3 px-4">Status</th>
+          <th class="py-3 px-4">IP Address</th>
+          <th class="py-3 px-4">Browser / OS</th>
+          <th class="py-3 px-4">Signed In</th>
+          <th class="py-3 px-4">Last Seen</th>
+          <th class="py-3 pr-5 pl-4 text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-adminline text-sm">
+        {% for s in sessions %}
+        <tr>
+          <td class="py-3.5 pl-5 pr-4">
+            <p class="font-display font-bold text-admintext">{{ s.user_name or s.user_email }}</p>
+            <p class="text-xs text-admintext2">{{ s.user_email }}</p>
+          </td>
+          <td class="py-3.5 px-4">
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase
+              {% if s.role == 'admin' %}bg-slate-200 text-slate-600
+              {% elif s.role == 'seller' %}bg-lagoon/15 text-lagoon
+              {% else %}bg-marigold/15 text-marigold{% endif %}">
+              {{ s.role or 'buyer' }}
+            </span>
+          </td>
+          <td class="py-3.5 px-4">
+            {% if s.revoked %}
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-coral/15 text-coral">Revoked</span>
+            {% else %}
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-lagoon/15 text-lagoon">Active</span>
+            {% endif %}
+            {% if s.session_id == current_sid %}
+            <span class="block mt-1 text-[10px] text-admintext2">This device</span>
+            {% endif %}
+          </td>
+          <td class="py-3.5 px-4 text-admintext2 font-mono text-xs">{{ s.ip_address or '—' }}</td>
+          <td class="py-3.5 px-4 text-admintext2">{{ s.browser or 'Unknown' }} &middot; {{ s.os or 'Unknown' }}</td>
+          <td class="py-3.5 px-4 text-admintext2 text-xs">{{ s.login_at.strftime('%b %d, %H:%M') if s.login_at else '—' }}</td>
+          <td class="py-3.5 px-4 text-admintext2 text-xs">{{ s.last_seen_at.strftime('%b %d, %H:%M') if s.last_seen_at else '—' }}</td>
+          <td class="py-3.5 pr-5 pl-4 text-right">
+            {% if s.revoked %}
+            <span class="text-xs text-admintext2">—</span>
+            {% elif s.session_id == current_sid %}
+            <span class="text-xs text-admintext2">Current</span>
+            {% else %}
+            <form action="{{ url_for('admin_revoke_session', session_id=s.session_id) }}" method="post"
+              onsubmit="return confirm('Force logout this session for {{ s.user_email }}?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-coral/15 text-coral hover:bg-coral/25 transition cursor-pointer">
+                Force Logout
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="py-10 text-center text-admintext2">No sessions recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

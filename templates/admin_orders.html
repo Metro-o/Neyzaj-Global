@@ -1,0 +1,80 @@
+{% extends "admin_shell.html" %}
+
+{% block page %}
+<section class="px-4 sm:px-6 py-8 md:py-12">
+  <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-admintext mb-6">Orders &amp; Payouts</h1>
+
+  <!-- Seller balances -->
+  <div class="rounded-2xl bg-adminpanel border border-adminline shadow-panel overflow-x-auto mb-8">
+    <div class="px-5 py-4 border-b border-adminline">
+      <h2 class="font-display font-bold text-base text-admintext">Seller Balances</h2>
+      <p class="text-xs text-admintext2 mt-0.5">Net amounts after commission. Mark individual order line items as paid below.</p>
+    </div>
+    <table class="w-full text-left border-collapse min-w-[560px]">
+      <thead>
+        <tr class="border-b border-adminline text-xs font-bold uppercase text-admintext2">
+          <th class="py-3 pl-5 pr-4">Seller</th>
+          <th class="py-3 px-4">Gross Sales</th>
+          <th class="py-3 px-4">Paid Out</th>
+          <th class="py-3 pr-5 pl-4">Owed (Unpaid)</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-adminline text-sm">
+        {% for email, b in balances.items() %}
+        <tr>
+          <td class="py-3 pl-5 pr-4 text-admintext">{{ email }}</td>
+          <td class="py-3 px-4 text-admintext2">${{ "%.2f"|format(b.gross) }}</td>
+          <td class="py-3 px-4 text-lagoon font-semibold">${{ "%.2f"|format(b.paid) }}</td>
+          <td class="py-3 pr-5 pl-4 text-marigold font-semibold">${{ "%.2f"|format(b.unpaid) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="py-10 text-center text-admintext2">No sales yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Orders -->
+  <h2 class="font-display font-bold text-base text-admintext mb-3">All Orders ({{ orders|length }})</h2>
+  <div class="space-y-4">
+    {% for o in orders %}
+    <div class="rounded-2xl bg-adminpanel border border-adminline shadow-panel p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <p class="text-xs text-admintext2">Order <span class="font-mono text-admintext">{{ o.id }}</span></p>
+          <p class="text-xs text-admintext2 mt-0.5">Buyer: {{ o.user_email }}</p>
+        </div>
+        <p class="font-display font-extrabold text-admintext">${{ "%.2f"|format(o.subtotal or 0) }}</p>
+      </div>
+
+      <div class="divide-y divide-adminline border-t border-adminline">
+        {% for item in o["items"] %}
+        <div class="flex flex-wrap items-center justify-between gap-3 py-2.5">
+          <div class="text-xs text-admintext2">
+            <span class="text-admintext font-semibold">{{ item.title }}</span>
+            &middot; qty {{ item.qty }} &middot; ${{ "%.2f"|format(item.line_total or 0) }}
+            &middot; seller: {{ item.seller_email or "—" }}
+          </div>
+          {% if item.seller_email %}
+          <form action="{{ url_for('payout_order', order_id=o.id) }}" method="post" class="flex items-center gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="seller_email" value="{{ item.seller_email }}">
+            <input type="hidden" name="paid" value="{{ '0' if item.payout_status == 'paid' else '1' }}">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-lagoon/15 text-lagoon' if item.payout_status == 'paid' else 'bg-marigold/20 text-marigold' }}">
+              {{ item.payout_status or 'unpaid' }}
+            </span>
+            <button type="submit" class="px-2.5 py-1 rounded-lg border border-adminline text-admintext2 text-[11px] font-semibold hover:text-admintext hover:border-lagoon/50 transition cursor-pointer">
+              Mark {{ "Unpaid" if item.payout_status == "paid" else "Paid" }}
+            </button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <p class="text-sm text-admintext2 text-center py-10">No orders yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

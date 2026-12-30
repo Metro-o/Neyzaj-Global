@@ -1,0 +1,51 @@
+{% extends "admin_shell.html" %}
+
+{% block page %}
+<section class="px-4 sm:px-6 py-8 md:py-12 max-w-2xl">
+  <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-admintext mb-6">Platform Settings</h1>
+
+  {% if error %}
+  <div role="alert" class="mb-5 rounded-xl border border-coral/30 bg-coral/10 text-admintext px-4 py-3 text-sm font-semibold">
+    {{ error }}
+  </div>
+  {% endif %}
+
+  <form action="{{ url_for('admin_settings') }}" method="post" novalidate class="rounded-2xl bg-adminpanel border border-adminline shadow-panel p-6 space-y-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div>
+      <label for="commission_rate" class="block text-xs font-semibold text-admintext2 mb-1">Commission rate (%)</label>
+      <input id="commission_rate" name="commission_rate" type="number" min="0" max="100" step="0.1" required
+        value="{{ (settings.commission_rate * 100)|round(2) }}"
+        class="w-full rounded-xl border border-adminline bg-adminbg/60 px-3.5 py-2.5 text-sm text-admintext outline-none focus:bg-adminbg focus:border-lagoon transition">
+      <p class="mt-1 text-[11px] text-admintext2">Applies to new commission calculations across Overview and seller dashboards.</p>
+    </div>
+
+    <div>
+      <label for="support_email" class="block text-xs font-semibold text-admintext2 mb-1">Support email</label>
+      <input id="support_email" name="support_email" type="email" required value="{{ settings.support_email }}"
+        class="w-full rounded-xl border border-adminline bg-adminbg/60 px-3.5 py-2.5 text-sm text-admintext outline-none focus:bg-adminbg focus:border-lagoon transition">
+    </div>
+
+    <div>
+      <label for="categories" class="block text-xs font-semibold text-admintext2 mb-1">Product categories (comma-separated)</label>
+      <input id="categories" name="categories" type="text" required value="{{ settings.categories|join(', ') }}"
+        class="w-full rounded-xl border border-adminline bg-adminbg/60 px-3.5 py-2.5 text-sm text-admintext outline-none focus:bg-adminbg focus:border-lagoon transition">
+      <p class="mt-1 text-[11px] text-admintext2">Used by sellers' "Add Product" category dropdown.</p>
+    </div>
+
+    <label class="flex items-center gap-3 rounded-xl border border-adminline bg-adminbg/40 px-3.5 py-3 cursor-pointer">
+      <input type="checkbox" name="maintenance_mode" value="1" {{ 'checked' if settings.maintenance_mode else '' }}
+        class="w-4 h-4 rounded border-adminline accent-coral">
+      <span class="text-sm">
+        <span class="font-semibold text-admintext">Maintenance mode</span>
+        <span class="block text-xs text-admintext2">Shows a maintenance page to all visitors except the admin area.</span>
+      </span>
+    </label>
+
+    <button type="submit" class="w-full py-3 rounded-full bg-lagoon text-adminbg font-semibold hover:brightness-110 transition-all cursor-pointer">
+      Save Settings
+    </button>
+  </form>
+</section>
+{% endblock %}

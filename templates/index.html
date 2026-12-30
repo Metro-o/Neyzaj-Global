@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+{% set cats = [
+  ("ebooks", "book", "eBooks & Guides", "Digital guides, workbooks and readable editions."),
+  ("templates", "template", "Templates", "Ready-made documents, sheets and slide decks."),
+  ("courses", "course", "Courses", "Practical lessons and digital learning resources."),
+  ("planners", "planner", "Planners", "Digital and printable planners for work and life."),
+  ("designs", "design", "Designs & Assets", "Logos, graphics, mockups and creative assets."),
+  ("physical", "file", "Physical & Everyday Goods", "Products shipped directly to buyers with tracking.")
+] %}
+{% set steps = [
+  ("1", "Register as a seller", "Create your account and set up your store profile in a few minutes."),
+  ("2", "Upload your product", "Add digital files or physical product details, price and shipping info. Every listing is reviewed before going live."),
+  ("3", "Get paid when it sells", "Digital files deliver automatically and physical orders move to fulfillment while you track earnings in your dashboard.")
+] %}
+{% set trust = [
+  ("t1", "bolt", "Instant or tracked delivery", "Download digital files immediately or track physical orders to your door."),
+  ("t2", "lock", "Secure checkout", "Payments are handled through trusted payment providers, not on our own pages."),
+  ("t3", "shield", "Reviewed listings", "Every product is checked by our team before buyers can see it."),
+  ("t4", "download", "Orders & library in one place", "Access your digital downloads anytime and follow physical order updates.")
+] %}
+{% set faqs = [
+  ("q1", "How do I buy a product?", "Find a product, add it to your cart and check out. You need a NEYZAJ account so your digital library and order history stay saved."),
+  ("q2", "How do I receive digital and physical products?", "Digital products can be downloaded right after payment confirmation. Physical products include delivery details at checkout and order status updates."),
+  ("q3", "What can I sell on NEYZAJ GLOBAL?", "Both digital products (eBooks, PDFs, templates, courses, planners, designs) and physical products that meet platform standards."),
+  ("q4", "How much does NEYZAJ GLOBAL charge sellers?", "We take 15% of each sale and you keep the other 85%."),
+  ("q5", "How do I see my earnings and orders?", "Your seller dashboard shows your products, orders, shipping/delivery status, sales and earnings in one place."),
+  ("q6", "Who checks the products?", "Our team reviews every product before it goes live, so buyers only see listings that meet our standards.")
+] %}
+
+<!-- Hero -->
+<section class="max-w-6xl mx-auto px-5 pt-12 pb-16 md:pt-16 md:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+  <div class="lg:col-span-7">
+    
+
+    <h1 class="font-display font-extrabold text-5xl sm:text-6xl lg:text-[4.25rem] leading-[1.02] text-ink">
+      <span class="block" data-i18n="hero.t1">Create. Sell.</span>
+      <span class="block text-lagoon" data-i18n="hero.t2">Earn. Anywhere.</span>
+    </h1>
+
+    <p class="mt-5 text-lg text-ink/75 max-w-xl leading-relaxed" data-i18n="hero.sub">
+      NEYZAJ GLOBAL is where creators and sellers offer digital products and physical goods with instant downloads for digital items and clear order tracking for physical items.
+    </p>
+
+    <form action="{{ url_for('marketplace') }}" method="get" role="search" class="mt-8 flex max-w-xl bg-white rounded-2xl border border-mist p-1.5 shadow-soft focus-within:border-lagoon focus-within:ring-2 focus-within:ring-lagoon/20 transition-all">
+      <label for="q" class="sr-only" data-i18n="search.label">Search products</label>
+      <input id="q" name="q" type="search" placeholder="Search eBooks, templates, physical products..." data-i18n-ph="search.ph" class="flex-1 min-w-0 bg-transparent px-4 py-3 text-base outline-none placeholder:text-ink/45">
+      <button type="submit" class="px-5 py-3 rounded-xl bg-lagoon text-paper font-semibold hover:bg-ink transition-colors inline-flex items-center gap-2 shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-search"/></svg>
+        <span data-i18n="search.btn">Search</span>
+      </button>
+    </form>
+
+    <!-- Quick category shortcuts -->
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+      <span class="text-ink/55 font-medium mr-1">Explore:</span>
+      <a href="{{ url_for('marketplace', category='ebooks') }}" class="px-3 py-1.5 rounded-full bg-white border border-mist hover:border-lagoon hover:text-lagoon font-medium transition-colors">eBooks</a>
+      <a href="{{ url_for('marketplace', category='templates') }}" class="px-3 py-1.5 rounded-full bg-white border border-mist hover:border-lagoon hover:text-lagoon font-medium transition-colors">Templates</a>
+      <a href="{{ url_for('marketplace', category='courses') }}" class="px-3 py-1.5 rounded-full bg-white border border-mist hover:border-lagoon hover:text-lagoon font-medium transition-colors">Courses</a>
+      <a href="{{ url_for('marketplace', category='planners') }}" class="px-3 py-1.5 rounded-full bg-white border border-mist hover:border-lagoon hover:text-lagoon font-medium transition-colors">Planners</a>
+      <a href="{{ url_for('marketplace', category='designs') }}" class="px-3 py-1.5 rounded-full bg-white border border-mist hover:border-lagoon hover:text-lagoon font-medium transition-colors">Designs</a>
+      <a href="{{ url_for('marketplace', category='physical') }}" class="px-3 py-1.5 rounded-full bg-white border border-mist hover:border-lagoon hover:text-lagoon font-medium transition-colors">Physical goods</a>
+    </div>
+
+    <div class="mt-7 flex flex-wrap items-center gap-4 text-sm font-semibold">
+      <a href="{{ url_for('register', role='seller') }}" class="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-marigold text-ink hover:brightness-95 transition shadow-sm" data-i18n="cta.sell">Start selling</a>
+      <a href="{{ url_for('marketplace') }}" class="inline-flex items-center justify-center px-5 py-3.5 rounded-xl bg-white border border-mist text-ink hover:border-ink/30 transition" data-i18n="cta.browse">Browse all products</a>
+    </div>
+
+    <!-- Compact trust strip -->
+    <div class="mt-8 pt-6 border-t border-mist/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-ink/70">
+      <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-lagoon"></span>Digital &amp; physical products</span>
+      <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-lagoon"></span>85% seller revenue share</span>
+      <span class="inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-lagoon"></span>Moderated listings</span>
+    </div>
+  </div>
+
+  <!-- Right: Layered 3 showcase cards (Digital + Physical, no fake books or price tags) -->
+  <div class="lg:col-span-5" aria-hidden="true">
+    <div class="relative mx-auto w-full max-w-sm h-[380px] sm:h-[430px]">
+      <!-- Card 1: Digital Downloads -->
+      <div class="stack-cover cover absolute left-0 top-10 w-[46%] rounded-2xl bg-ink text-paper overflow-hidden shadow-card border border-white/10">
+        <img
+          src="{{ url_for('static', filename='img/cover-digital.jpg') }}"
+          onerror="this.src='https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=600&q=80'"
+          alt=""
+          class="absolute inset-0 w-full h-full object-cover"
+        >
+        <div class="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/35 to-ink/20"></div>
+        <div class="relative z-10 h-full p-4 flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-ink/75 backdrop-blur-xs text-marigold text-[11px] font-semibold">Digital</span>
+          </div>
+          <div>
+            <span class="font-display font-bold text-lg leading-snug block text-paper">eBooks &amp; Guides</span>
+            <span class="text-[11px] text-paper/75 mt-0.5 block">Instant download</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Physical Goods -->
+      <div class="stack-cover cover absolute right-0 top-0 w-[48%] rounded-2xl bg-white text-ink overflow-hidden shadow-card border border-mist">
+        <img
+          src="{{ url_for('static', filename='img/cover-physical.jpg') }}"
+          onerror="this.src='https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80'"
+          alt=""
+          class="absolute inset-0 w-full h-full object-cover"
+        >
+        <div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/25 to-transparent"></div>
+        <div class="relative z-10 h-full p-4 flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-xs text-ink text-[11px] font-semibold">Physical</span>
+          </div>
+          <div>
+            <span class="font-display font-bold text-lg leading-snug block text-paper">Everyday Goods</span>
+            <span class="text-[11px] text-paper/80 mt-0.5 block">Tracked delivery</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Templates & Creative Assets -->
+      <div class="stack-cover cover absolute left-[20%] bottom-0 w-[52%] rounded-2xl bg-lagoon text-paper overflow-hidden shadow-2xl border border-white/15">
+        <img
+          src="{{ url_for('static', filename='img/cover-template.jpg') }}"
+          onerror="this.src='https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=600&q=80'"
+          alt=""
+          class="absolute inset-0 w-full h-full object-cover"
+        >
+        <div class="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/35 to-transparent"></div>
+        <div class="relative z-10 h-full p-4 flex flex-col justify-between">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-lagoon/90 backdrop-blur-xs text-paper text-[11px] font-semibold">Creative</span>
+          </div>
+          <div>
+            <span class="font-display font-bold text-lg leading-snug block text-paper">Templates &amp; Courses</span>
+            <span class="text-[11px] text-paper/80 mt-0.5 block">Ready-to-use files</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Categories -->
+<section id="categories" class="bg-white border-y border-mist scroll-mt-16">
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+
+    <div class="lg:col-span-4 lg:sticky lg:top-24">
+      <span class="text-xs font-bold uppercase tracking-widest text-lagoon">Categories</span>
+      <h2 class="mt-2 font-display font-bold text-3xl sm:text-4xl leading-tight" data-i18n="cat.title">Find digital and physical products in one place</h2>
+      <p class="mt-3 text-ink/70 leading-relaxed" data-i18n="cat.sub">Browse digital resources for instant download alongside physical products shipped to buyers.</p>
+      <div class="mt-6">
+        <a href="{{ url_for('marketplace') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-lagoon hover:text-ink transition-colors">
+          <span>Explore full catalog</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% for slug, icon, title, desc in cats %}
+      <a href="{{ url_for('marketplace', category=slug) }}" class="lift-card group rounded-2xl border border-mist bg-paper/50 hover:bg-white p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <span class="icon-badge grid place-items-center w-11 h-11 rounded-xl bg-white border border-mist text-ink">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-{{ icon }}"/></svg>
+            </span>
+            <span aria-hidden="true" class="text-sm text-ink/35 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-lagoon">&rarr;</span>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink" data-i18n="cat.{{ slug }}.t">{{ title }}</h3>
+          <p class="mt-1.5 text-sm text-ink/65 leading-relaxed" data-i18n="cat.{{ slug }}.d">{{ desc }}</p>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+  </div>
+</section>
+
+<!-- Sell -->
+<section id="sell" class="bg-ink text-paper scroll-mt-16">
+  <div class="max-w-6xl mx-auto px-5 py-16 md:py-24">
+    <div class="max-w-2xl mx-auto text-center">
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-marigold" data-i18n="sell.kicker">How selling works</p>
+      <h2 class="mt-3 font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight">
+        <span data-i18n="sell.t1">Turn what you know and make into</span> <span class="text-marigold" data-i18n="sell.t2">clear income.</span>
+      </h2>
+      <p class="mt-4 text-paper/75 leading-relaxed" data-i18n="sell.body">Open a store, list digital or physical products and sell to buyers around the world. NEYZAJ GLOBAL takes 15% of each sale. You keep 85%.</p>
+    </div>
+
+    <div class="relative mt-14">
+      <div class="hidden md:block absolute top-7 left-[16.666%] right-[16.666%] h-px bg-paper/15" aria-hidden="true"></div>
+
+      <ol class="relative grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+        {% for n, title, desc in steps %}
+        <li class="rounded-2xl bg-white/[0.04] border border-white/10 p-6 flex flex-col items-center hover:border-marigold/50 transition-colors">
+          <span class="relative z-10 grid place-items-center w-12 h-12 rounded-full bg-marigold text-ink font-display font-extrabold text-base shadow-md">0{{ n }}</span>
+          <h3 class="mt-4 font-display font-bold text-xl text-paper" data-i18n="step{{ n }}.t">{{ title }}</h3>
+          <p class="mt-2 text-sm text-paper/70 leading-relaxed max-w-xs" data-i18n="step{{ n }}.d">{{ desc }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    <div class="mt-12 text-center">
+      <a href="{{ url_for('register', role='seller') }}" class="inline-flex px-7 py-3.5 rounded-xl bg-marigold text-ink font-semibold hover:brightness-95 transition shadow-md" data-i18n="sell.cta">Open your store</a>
+    </div>
+  </div>
+</section>
+
+<!-- Buyer trust -->
+<section id="buy-trust" class="max-w-6xl mx-auto px-5 py-16 md:py-20">
+  <div class="max-w-xl mb-10">
+    <span class="text-xs font-bold uppercase tracking-widest text-lagoon">Buyer Protection</span>
+    <h2 class="mt-1 font-display font-bold text-3xl sm:text-4xl leading-tight" data-i18n="trust.title">Buy with confidence</h2>
+  </div>
+
+  <div id="trustCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    {% for k, icon, title, desc in trust %}
+    <article class="trust-card lift-card rounded-2xl border border-mist bg-white p-6">
+      <span class="icon-badge grid place-items-center w-11 h-11 rounded-xl bg-paper border border-mist text-ink mb-4">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-{{ icon }}"/></svg>
+      </span>
+      <h3 class="font-display font-bold text-lg text-ink" data-i18n="trust.{{ k }}.t">{{ title }}</h3>
+      <p class="mt-2 text-sm text-ink/70 leading-relaxed" data-i18n="trust.{{ k }}.d">{{ desc }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="bg-white border-y border-mist scroll-mt-16">
+  <div class="max-w-3xl mx-auto px-5 py-16 md:py-20">
+    <span class="text-xs font-bold uppercase tracking-widest text-lagoon">FAQ</span>
+    <h2 class="mt-1 font-display font-bold text-3xl sm:text-4xl" data-i18n="faq.title">Questions, answered</h2>
+    <div class="mt-8 divide-y divide-mist border-y border-mist">
+      {% for k, q, a in faqs %}
+      <details class="group py-5">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-display font-bold text-lg text-ink hover:text-lagoon transition-colors [&::-webkit-details-marker]:hidden">
+          <span data-i18n="faq.{{ k }}.q">{{ q }}</span>
+          <span class="grid place-items-center w-8 h-8 rounded-lg bg-paper border border-mist shrink-0 transition-transform group-open:rotate-45 group-open:bg-lagoon group-open:text-paper group-open:border-lagoon">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </span>
+        </summary>
+        <p class="mt-3 pr-10 text-ink/70 leading-relaxed" data-i18n="faq.{{ k }}.a">{{ a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Newsletter -->
+<section class="max-w-6xl mx-auto px-5 py-16">
+  <div class="rounded-2xl bg-white border border-mist shadow-soft px-6 py-10 md:px-12 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-lagoon">Updates</span>
+      <h2 class="mt-1 font-display font-bold text-2xl sm:text-3xl" data-i18n="news.title">Get new products in your inbox</h2>
+      <p class="mt-2.5 text-ink/70" data-i18n="news.body">Occasional emails about new sellers and products. Unsubscribe anytime.</p>
+    </div>
+    <div>
+      <form id="newsletterForm" action="{{ url_for('newsletter') }}" method="post" novalidate class="flex bg-paper rounded-xl border border-mist p-1 focus-within:border-lagoon focus-within:bg-white focus-within:ring-2 focus-within:ring-lagoon/20 transition-all">
+        <label for="nlEmail" class="sr-only" data-i18n="news.label">Email address</label>
+        <input id="nlEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com" class="flex-1 min-w-0 bg-transparent px-4 py-3 outline-none placeholder:text-ink/40">
+        <button type="submit" class="px-5 py-2.5 rounded-lg bg-ink text-paper font-semibold hover:bg-lagoon transition-colors disabled:opacity-60" data-i18n="news.btn">Subscribe</button>
+      </form>
+      <p id="newsletterMsg" role="status" aria-live="polite" class="mt-3 text-sm font-medium min-h-[1.25rem]"></p>
+    </div>
+  </div>
+</section>
+
+<!-- Final call -->
+<section class="max-w-6xl mx-auto px-5 pb-20">
+  <div class="rounded-2xl bg-ink text-paper px-6 py-12 md:px-14 md:py-14 flex flex-col md:flex-row md:items-center md:justify-between gap-8 border border-mist">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-widest text-marigold">NEYZAJ GLOBAL</span>
+      <h2 class="mt-2 font-display font-extrabold text-3xl sm:text-4xl leading-tight max-w-xl" data-i18n="final.title">Ready to buy your first product or sell your own?</h2>
+    </div>
+    <div class="flex flex-wrap gap-3 text-sm font-semibold shrink-0">
+      <a href="{{ url_for('marketplace') }}" class="px-6 py-3.5 rounded-xl bg-marigold text-ink hover:brightness-95 transition" data-i18n="final.browse">Browse products</a>
+      <a href="{{ url_for('register', role='seller') }}" class="px-6 py-3.5 rounded-xl bg-white/10 text-paper border border-white/20 hover:bg-white/20 transition" data-i18n="cta.sell">Start selling</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

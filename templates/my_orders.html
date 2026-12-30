@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="max-w-4xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+  <nav aria-label="Breadcrumb" class="mb-6 flex items-center gap-2 text-xs text-ink/60">
+    <a href="{{ url_for('index') }}" class="hover:text-ink transition-colors">Home</a>
+    <span>/</span>
+    <span class="text-ink font-semibold">My Orders</span>
+  </nav>
+
+  <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-ink mb-8">My Orders</h1>
+
+  {% if orders %}
+  <div class="space-y-5">
+    {% for o in orders %}
+    <article class="rounded-2xl bg-white border border-mist shadow-soft overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 bg-paper/60 border-b border-mist">
+        <div>
+          <p class="text-xs text-ink/55">Order <span class="font-mono text-ink/80">{{ o.id }}</span></p>
+          <p class="text-xs text-ink/55 mt-0.5">{{ o.created_at.strftime('%b %d, %Y · %H:%M') if o.created_at else 'Date unavailable' }}</p>
+        </div>
+        <div class="flex items-center gap-3">
+          {% set pay_status = o.payment_status or 'pending_payment' %}
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-lagoon/15 text-lagoon' if pay_status == 'paid' else ('bg-coral/15 text-coral' if pay_status == 'failed' else 'bg-marigold/20 text-marigold') }}">
+            {{ 'Paid' if pay_status == 'paid' else ('Payment failed' if pay_status == 'failed' else 'Awaiting payment') }}
+          </span>
+          <p class="font-display font-extrabold text-ink">{{ o.currency }} {{ "%.2f"|format(o.subtotal or 0) }}</p>
+        </div>
+      </div>
+      {% if pay_status != 'paid' and (clickpesa_configured or mock_payments) %}
+      <div class="px-5 py-3 bg-marigold/10 border-b border-mist flex items-center justify-between gap-3 text-xs">
+        <span class="text-ink/70">Digital downloads unlock once payment is confirmed.</span>
+        <a href="{{ url_for('mock_gateway_pay' if mock_payments else 'order_pay', order_id=o.id) }}" class="shrink-0 px-3.5 py-1.5 rounded-full bg-ink text-paper font-semibold hover:bg-lagoon transition-colors">
+          Complete Payment
+        </a>
+      </div>
+      {% endif %}
+
+      <div class="divide-y divide-mist">
+        {% for item in o["items"] %}
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+          <div class="min-w-0">
+            <p class="font-semibold text-ink text-sm truncate">{{ item.title }}</p>
+            <p class="text-xs text-ink/55 mt-0.5">
+              Qty {{ item.qty }} &middot; {{ item.currency }} {{ "%.2f"|format(item.line_total or 0) }}
+              {% if item.fulfillment_type == 'digital' %} &middot; Digital download
+              {% else %} &middot; Physical delivery{% endif %}
+            </p>
+          </div>
+          {% if item.fulfillment_type == 'digital' %}
+            {% if item.download_url %}
+            <a href="{{ item.download_url }}" {{ 'target="_blank" rel="noopener"' | safe if item.download_external else '' }}
+              class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-ink text-paper text-xs font-semibold hover:bg-lagoon transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-download"/></svg>
+              Download
+            </a>
+            {% else %}
+            <span class="shrink-0 text-xs text-ink/40">Unavailable</span>
+            {% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if o.shipping %}
+      <div class="px-5 py-3.5 bg-paper/40 border-t border-mist text-xs text-ink/60">
+        <span class="font-semibold text-ink/80">Shipping to:</span>
+        {{ o.shipping.full_name }}, {{ o.shipping.address }}, {{ o.shipping.city }}, {{ o.shipping.country }} {{ o.shipping.postal_code }}
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="rounded-3xl bg-white border border-mist p-10 sm:p-16 text-center max-w-2xl mx-auto shadow-soft">
+    <div class="mx-auto w-14 h-14 rounded-2xl bg-paper border border-mist grid place-items-center text-lagoon mb-5">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-cart"/></svg>
+    </div>
+    <h2 class="font-display font-bold text-2xl text-ink">No orders yet</h2>
+    <p class="mt-2.5 text-sm text-ink/70 max-w-md mx-auto leading-relaxed">
+      Once you place an order, you'll be able to track it and download your digital purchases here.
+    </p>
+    <div class="mt-6">
+      <a href="{{ url_for('marketplace') }}" class="px-6 py-3 rounded-xl bg-marigold text-ink font-semibold hover:brightness-95 transition inline-flex">
+        Browse Marketplace
+      </a>
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

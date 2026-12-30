@@ -1,0 +1,67 @@
+{% extends "admin_shell.html" %}
+
+{% block page %}
+<section class="px-4 sm:px-6 py-8 md:py-12 max-w-2xl">
+  <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-admintext mb-6">My Profile</h1>
+
+  <div class="rounded-2xl bg-adminpanel border border-adminline shadow-panel p-6 mb-6">
+    <h2 class="font-display font-bold text-base text-admintext mb-1">Profile details</h2>
+    <p class="text-xs text-admintext2 mb-4">{{ user.email }} &middot; Admin</p>
+
+    {% if name_error %}
+    <div role="alert" class="mb-4 rounded-xl border border-coral/30 bg-coral/10 text-admintext px-4 py-3 text-sm font-semibold">
+      {{ name_error }}
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for('admin_profile') }}" method="post" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="form_type" value="profile">
+      <div>
+        <label for="name" class="block text-xs font-semibold text-admintext2 mb-1">Name</label>
+        <input id="name" name="name" type="text" required value="{{ user.name or '' }}"
+          class="w-full rounded-xl border border-adminline bg-adminbg/60 px-3.5 py-2.5 text-sm text-admintext outline-none focus:bg-white focus:border-lagoon transition">
+      </div>
+      <button type="submit" class="px-5 py-2.5 rounded-xl bg-lagoon text-adminbg text-sm font-semibold hover:brightness-110 transition cursor-pointer">
+        Save changes
+      </button>
+    </form>
+  </div>
+
+  <div class="rounded-2xl bg-adminpanel border border-adminline shadow-panel p-6">
+    <h2 class="font-display font-bold text-base text-admintext mb-1">Change password</h2>
+    <p class="text-xs text-admintext2 mb-4">Changing your password logs out your other sessions, but keeps this one signed in.</p>
+
+    {% if password_error %}
+    <div role="alert" class="mb-4 rounded-xl border border-coral/30 bg-coral/10 text-admintext px-4 py-3 text-sm font-semibold">
+      {{ password_error }}
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for('admin_profile') }}" method="post" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="form_type" value="password">
+      <div>
+        <label for="current_password" class="block text-xs font-semibold text-admintext2 mb-1">Current password</label>
+        <input id="current_password" name="current_password" type="password" required autocomplete="current-password"
+          class="w-full rounded-xl border border-adminline bg-adminbg/60 px-3.5 py-2.5 text-sm text-admintext outline-none focus:bg-white focus:border-lagoon transition">
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="new_password" class="block text-xs font-semibold text-admintext2 mb-1">New password</label>
+          <input id="new_password" name="new_password" type="password" required autocomplete="new-password" minlength="8"
+            class="w-full rounded-xl border border-adminline bg-adminbg/60 px-3.5 py-2.5 text-sm text-admintext outline-none focus:bg-white focus:border-lagoon transition">
+        </div>
+        <div>
+          <label for="confirm_password" class="block text-xs font-semibold text-admintext2 mb-1">Confirm new password</label>
+          <input id="confirm_password" name="confirm_password" type="password" required autocomplete="new-password" minlength="8"
+            class="w-full rounded-xl border border-adminline bg-adminbg/60 px-3.5 py-2.5 text-sm text-admintext outline-none focus:bg-white focus:border-lagoon transition">
+        </div>
+      </div>
+      <button type="submit" class="px-5 py-2.5 rounded-xl bg-lagoon text-adminbg text-sm font-semibold hover:brightness-110 transition cursor-pointer">
+        Update password
+      </button>
+    </form>
+  </div>
+</section>
+{% endblock %}

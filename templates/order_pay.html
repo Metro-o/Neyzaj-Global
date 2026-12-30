@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="max-w-xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+  <nav aria-label="Breadcrumb" class="mb-6 flex items-center gap-2 text-xs text-ink/60">
+    <a href="{{ url_for('index') }}" class="hover:text-ink transition-colors">Home</a>
+    <span>/</span>
+    <a href="{{ url_for('my_orders') }}" class="hover:text-ink transition-colors">My Orders</a>
+    <span>/</span>
+    <span class="text-ink font-semibold">Payment</span>
+  </nav>
+
+  <div class="rounded-2xl bg-white border border-mist p-6 sm:p-8 shadow-soft">
+    <p class="text-xs text-ink/55">Order <span class="font-mono text-ink/80">{{ order_id }}</span></p>
+    <p class="font-display font-extrabold text-2xl text-ink mt-1 mb-6">
+      {{ order.currency }} {{ "%.2f"|format(order.subtotal or 0) }}
+    </p>
+
+    <div id="payStatePending" class="{{ 'hidden' if order.payment_status == 'paid' else '' }}">
+      {% if order.payment_status == 'failed' %}
+      <div class="rounded-xl border border-coral/30 bg-coral/10 px-4 py-3 text-sm font-semibold text-ink mb-5">
+        Payment didn't go through. You can try again below.
+      </div>
+      {% else %}
+      <div class="flex items-center gap-3 rounded-xl border border-mist bg-paper/60 px-4 py-3.5 mb-5">
+        <svg class="w-5 h-5 text-lagoon animate-spin shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg>
+        <p id="payStatusMessage" class="text-sm font-semibold text-ink">Check your phone for a payment prompt and enter your PIN.</p>
+      </div>
+      {% endif %}
+
+      <form id="retryForm" method="post" action="{{ url_for('order_retry_payment', order_id=order_id) }}" class="space-y-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label for="phone_number" class="block text-xs font-semibold text-ink/80 mb-1">Mobile money number</label>
+          <input id="phone_number" name="phone_number" type="tel" placeholder="255712345678" required
+            pattern="2[0-9]{11}" title="Enter your number in international format, e.g. 255712345678"
+            class="w-full rounded-xl border border-mist bg-paper/40 px-3.5 py-2.5 text-sm text-ink outline-none focus:bg-white focus:border-ink transition">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-full bg-ink text-paper text-sm font-semibold hover:bg-lagoon transition-colors cursor-pointer">
+          {{ 'Retry Payment' if order.payment_status == 'failed' else 'Resend Payment Prompt' }}
+        </button>
+      </form>
+    </div>
+
+    <div id="payStateSuccess" class="{{ '' if order.payment_status == 'paid' else 'hidden' }} text-center">
+      <div class="mx-auto w-14 h-14 rounded-2xl bg-lagoon/10 grid place-items-center text-lagoon mb-4">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7"/></svg>
+      </div>
+      <p class="font-display font-bold text-lg text-ink mb-5">Payment received!</p>
+      <a href="{{ url_for('my_orders') }}" class="inline-flex px-6 py-3 rounded-xl bg-marigold text-ink font-semibold hover:brightness-95 transition">
+        View My Orders
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var isPaid = {{ 'true' if order.payment_status == 'paid' else 'false' }};
+  if (isPaid) return;
+
+  var pendingEl = document.getElementById('payStatePending');
+  var successEl = document.getElementById('payStateSuccess');
+  var statusUrl = {{ url_for('order_payment_status', order_id=order_id)|tojson }};
+
+  var poll = function () {
+    fetch(statusUrl, { headers: { 'Accept': 'application/json' } })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        if (data.payment_status === 'paid') {
+          pendingEl.classList.add('hidden');
+          successEl.classList.remove('hidden');
+        } else {
+          setTimeout(poll, 4000);
+        }
+      })
+      .catch(function () { setTimeout(poll, 6000); });
+  };
+
+  setTimeout(poll, 4000);
+})();
+</script>
+{% endblock %}

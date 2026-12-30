@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title|default("Admin | NEYZAJ GLOBAL") }}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#16A34A">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-icon.png') }}">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script nonce="{{ csp_nonce() }}">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            adminbg: '#F9FAFB',
+            adminpanel: '#FFFFFF',
+            adminpanel2: '#F3F4F6',
+            adminline: '#E5E7EB',
+            admintext: '#111827',
+            admintext2: '#6B7280',
+            lagoon: '#16A34A',
+            marigold: '#D97706',
+            coral: '#DC2626'
+          },
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+            body: ['"Instrument Sans"', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            panel: '0 12px 28px -14px rgba(17, 24, 39, 0.12)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      background-image: radial-gradient(circle at 90% 0%, rgba(22, 163, 74, 0.08), transparent 40%),
+                        radial-gradient(circle at 0% 100%, rgba(217, 119, 6, 0.05), transparent 36%);
+    }
+    .font-display { letter-spacing: -0.025em; }
+    :focus-visible { outline: 3px solid #16A34A; outline-offset: 3px; border-radius: 8px; }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast { animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .toast { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-adminbg text-admintext antialiased min-h-screen selection:bg-lagoon/30 selection:text-admintext">
+
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-lagoon focus:text-adminbg focus:px-4 focus:py-2 focus:rounded-lg">Skip to content</a>
+
+  <header class="border-b border-adminline bg-adminpanel/70 backdrop-blur-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <img src="{{ url_for('static', filename='img/logo-icon.png') }}" alt="" class="w-6 h-6 rounded-md object-cover" aria-hidden="true">
+        <span class="font-display font-extrabold text-sm tracking-wide text-admintext">NEYZAJ <span class="text-lagoon">ADMIN</span></span>
+      </div>
+      <div class="flex items-center gap-3 text-xs font-semibold">
+        {% if current_admin %}
+        <a href="{{ url_for('index') }}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-adminline text-admintext2 hover:text-admintext hover:border-lagoon/50 transition-colors inline-flex items-center gap-1.5">
+          View website
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg>
+        </a>
+        <div class="relative group">
+          <button type="button" class="relative p-1.5 rounded-lg border border-adminline text-admintext2 hover:text-admintext hover:border-lagoon/50 transition-colors cursor-pointer" aria-haspopup="true" aria-label="Notifications{{ ', ' ~ unread_notifications_count ~ ' unread' if unread_notifications_count else '' }}">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></svg>
+            <span class="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-coral text-white text-[9px] font-bold grid place-items-center leading-none {{ '' if unread_notifications_count else 'hidden' }}" aria-hidden="true">{{ unread_notifications_count if unread_notifications_count < 100 else '99+' }}</span>
+          </button>
+          <div class="absolute right-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 transition-all duration-150 z-50">
+            <div role="menu" aria-label="Notifications" class="w-80 max-w-[90vw] rounded-xl border border-adminline bg-adminpanel shadow-panel py-1.5 text-sm text-left normal-case font-normal">
+              <div class="flex items-center justify-between px-3.5 py-2 border-b border-adminline">
+                <span class="font-semibold text-admintext">Notifications</span>
+                {% if unread_notifications_count %}
+                <form action="{{ url_for('admin_notifications_mark_all_read') }}" method="post" class="inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="text-xs font-semibold text-lagoon hover:underline cursor-pointer">Mark all read</button>
+                </form>
+                {% endif %}
+              </div>
+              <div class="max-h-80 overflow-y-auto">
+                {% for n in notifications %}
+                <form action="{{ url_for('admin_notification_mark_read', notification_id=n.id) }}" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="w-full text-left px-3.5 py-2.5 hover:bg-adminpanel2 transition-colors border-b border-adminline last:border-0 flex items-start gap-2 cursor-pointer">
+                    <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 {{ 'bg-lagoon' if not n.read else 'bg-transparent' }}" aria-hidden="true"></span>
+                    <span class="text-admintext2 leading-snug">{{ n.message }}</span>
+                  </button>
+                </form>
+                {% else %}
+                <p class="px-3.5 py-6 text-center text-admintext2 text-xs">No notifications yet.</p>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+        <a href="{{ url_for('admin_profile') }}" class="text-admintext2 hidden sm:inline hover:text-admintext transition-colors">{{ current_admin.name or current_admin.email }}</a>
+        <form action="{{ url_for('admin_logout') }}" method="post" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="px-3 py-1.5 rounded-lg border border-adminline text-admintext2 hover:text-admintext hover:border-lagoon/50 transition-colors cursor-pointer">Log out</button>
+        </form>
+        {% endif %}
+      </div>
+
+      </div>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div id="toastStack" class="fixed top-20 right-4 sm:right-6 z-50 flex flex-col gap-2.5 w-[calc(100%-2rem)] max-w-sm">
+      {% for category, message in messages %}
+      <div class="toast flex items-start gap-3 rounded-xl border {{ 'border-lagoon/30' if category == 'success' else 'border-coral/30' }} bg-adminpanel2 shadow-panel px-4 py-3 text-sm" role="status">
+        <span class="shrink-0 mt-0.5 grid place-items-center w-6 h-6 rounded-full {{ 'bg-lagoon/15 text-lagoon' if category == 'success' else 'bg-coral/15 text-coral' }}">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            {% if category == 'success' %}<path d="M5 12l4.5 4.5L19 7"/>{% else %}<path d="M12 8v5M12 16.5h.01"/>{% endif %}
+          </svg>
+        </span>
+        <span class="flex-1 font-semibold text-admintext pt-0.5">{{ message }}</span>
+        <button type="button" class="toast-close shrink-0 text-admintext2 hover:text-admintext transition-colors" aria-label="Dismiss notification">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script nonce="{{ csp_nonce() }}">
+  (function () {
+    var stack = document.getElementById('toastStack');
+    if (!stack) return;
+    var dismiss = function (el) {
+      el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-8px)';
+      setTimeout(function () { el.remove(); }, 250);
+    };
+    Array.prototype.slice.call(stack.querySelectorAll('.toast')).forEach(function (t) {
+      var closeBtn = t.querySelector('.toast-close');
+      if (closeBtn) closeBtn.addEventListener('click', function () { dismiss(t); });
+      setTimeout(function () { dismiss(t); }, 5000);
+    });
+  })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,105 @@
+{% extends "admin_shell.html" %}
+
+{% block page %}
+<section class="px-4 sm:px-6 py-8 md:py-12">
+  <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-admintext mb-6">Users &amp; Sellers</h1>
+
+  <div class="rounded-2xl bg-adminpanel border border-adminline shadow-panel overflow-x-auto">
+    <table class="w-full text-left border-collapse min-w-[980px]">
+      <thead>
+        <tr class="border-b border-adminline text-xs font-bold uppercase text-admintext2">
+          <th class="py-3 pl-5 pr-4">User</th>
+          <th class="py-3 px-4">Role</th>
+          <th class="py-3 px-4">Products</th>
+          <th class="py-3 px-4">KYB</th>
+          <th class="py-3 px-4">Tier</th>
+          <th class="py-3 px-4">Status</th>
+          <th class="py-3 pr-5 pl-4 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-adminline text-sm">
+        {% for u in users %}
+        <tr>
+          <td class="py-3.5 pl-5 pr-4">
+            <p class="font-display font-bold text-admintext">{{ u.name }}</p>
+            <p class="text-xs text-admintext2">{{ u.email }}</p>
+          </td>
+          <td class="py-3.5 px-4">
+            <form action="{{ url_for('set_user_role', email=u.email) }}" method="post" class="flex items-center gap-1.5">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="role" onchange="this.form.submit()" {{ 'disabled' if u.email == session.user_email else '' }}
+                class="rounded-lg border border-adminline bg-adminbg/60 px-2 py-1 text-xs text-admintext outline-none focus:border-lagoon transition disabled:opacity-50">
+                {% for r in ['buyer', 'seller', 'admin'] %}
+                <option value="{{ r }}" {{ 'selected' if (u.role or 'buyer') == r else '' }}>{{ r|capitalize }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          <td class="py-3.5 px-4 text-admintext2">{{ u.product_count if u.product_count is not none else "—" }}</td>
+          <td class="py-3.5 px-4">
+            {% if u.role == 'seller' %}
+            <form action="{{ url_for('set_user_kyb', email=u.email) }}" method="post" class="space-y-1 min-w-[9rem]">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="flex items-center gap-1.5">
+                <select name="status"
+                  class="rounded-lg border border-adminline bg-adminbg/60 px-2 py-1 text-xs text-admintext outline-none focus:border-lagoon transition">
+                  {% for s in ['pending', 'verified', 'rejected'] %}
+                  <option value="{{ s }}" {{ 'selected' if (u.kyb_status or 'pending') == s else '' }}>{{ s|capitalize }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="px-2 py-1 rounded-lg border border-adminline text-admintext2 hover:text-admintext hover:border-lagoon/50 transition-colors text-xs font-semibold cursor-pointer">Save</button>
+              </div>
+              <input name="reason" type="text" placeholder="Reason (if rejecting)" value="{{ u.kyb_rejection_reason or '' }}"
+                class="w-full rounded-lg border border-adminline bg-adminbg/60 px-2 py-1 text-[11px] text-admintext outline-none focus:border-lagoon transition">
+            </form>
+            {% if u.kyb_business_name %}
+            <p class="mt-1 text-[11px] text-admintext2" title="{{ u.kyb_registration_number }} - {{ u.kyb_country }}">
+              {{ u.kyb_business_name }}{% if u.kyb_doc_key %} &middot; <a href="{{ url_for('admin_download_kyb_document', email=u.email) }}" class="text-lagoon hover:underline">doc</a>{% endif %}
+            </p>
+            {% endif %}
+            {% else %}
+            <span class="text-admintext2">—</span>
+            {% endif %}
+          </td>
+          <td class="py-3.5 px-4">
+            {% if u.role == 'seller' %}
+            <form action="{{ url_for('set_user_tier', email=u.email) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="tier" onchange="this.form.submit()"
+                class="rounded-lg border border-adminline bg-adminbg/60 px-2 py-1 text-xs text-admintext outline-none focus:border-lagoon transition">
+                {% for tr in ['starter', 'pro', 'enterprise'] %}
+                <option value="{{ tr }}" {{ 'selected' if (u.seller_tier or 'starter') == tr else '' }}>{{ tr|capitalize }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            {% else %}
+            <span class="text-admintext2">—</span>
+            {% endif %}
+          </td>
+          <td class="py-3.5 px-4">
+            {% if u.suspended %}
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-coral/15 text-coral">Suspended</span>
+            {% else %}
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-lagoon/15 text-lagoon">Active</span>
+            {% endif %}
+          </td>
+          <td class="py-3.5 pr-5 pl-4 text-right">
+            <form action="{{ url_for('suspend_user', email=u.email) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="suspended" value="{{ '0' if u.suspended else '1' }}">
+              <button type="submit" {{ 'disabled' if u.email == session.user_email else '' }}
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed
+                  {{ 'bg-lagoon/15 text-lagoon hover:bg-lagoon/25' if u.suspended else 'bg-coral/15 text-coral hover:bg-coral/25' }}">
+                {{ "Unsuspend" if u.suspended else "Suspend" }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="py-10 text-center text-admintext2">No users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

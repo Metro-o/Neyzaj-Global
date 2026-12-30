@@ -1,0 +1,31 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+venv/
+.venv/
+
+.env
+*.env
+!.env.example
+
+secrets/
+*serviceaccount*.json
+*service-account*.json
+*firebase-adminsdk*.json
+
+instance/
+.pytest_cache/
+
+# Runtime uploads - seller-uploaded files, not app source. Cover images fall
+# back to local disk only when Cloudinary isn't configured; digital product
+# files here are meant to stay access-gated behind /downloads/<slug>, never
+# served as static/public content.
+images/uploads/
+private_downloads/
+
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/

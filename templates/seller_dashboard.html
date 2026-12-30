@@ -1,0 +1,508 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set sub_orders = sub_orders if sub_orders is defined else [] %}
+{% set rfqs = rfqs if rfqs is defined else [] %}
+{% set ledger = ledger if ledger is defined else {} %}
+{% set by_curr = ledger.by_currency if ledger.by_currency is defined else {} %}
+{% set ledger_curr = ledger.currency or current_currency %}
+{% set archived_count = archived_count if archived_count is defined else 0 %}
+{% set rejected_count = rejected_count if rejected_count is defined else 0 %}
+{% set listing_limit = listing_limit if listing_limit is defined else 25 %}
+{% set seller = seller if seller is defined else {} %}
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8">
+  <!-- Header -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-2xl bg-white border border-mist p-6">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-lagoon">
+          <i class="fas fa-store mr-1"></i>NEYZAJ Seller Hub
+        </span>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-ink/10 text-ink">
+          Tier: {{ (seller.seller_tier or 'starter')|upper }}
+        </span>
+        <a href="{{ url_for('seller_kyb') }}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold hover:opacity-80 transition-opacity {{ 'bg-lagoon/15 text-lagoon' if (seller.kyb_status or '') == 'verified' else ('bg-coral/15 text-coral' if (seller.kyb_status or '') == 'rejected' else 'bg-marigold/20 text-ink') }}">
+          KYB: {{ (seller.kyb_status or 'pending')|upper }}
+        </a>
+      </div>
+      <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-ink mt-1">Seller Dashboard</h1>
+      <p class="text-sm text-ink/60 mt-0.5">
+        {{ session.user_name }} &middot; Settlement: <strong>{{ current_currency }}</strong> &middot; Quota: {{ products|length }}/{{ listing_limit }}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <a href="{{ url_for('new_product') }}" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-marigold text-ink font-semibold hover:brightness-95 transition">
+        <i class="fas fa-plus text-xs"></i>
+        Add Product
+      </a>
+    </div>
+  </div>
+
+  <!-- Catalog & Ledger KPIs -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div class="rounded-2xl bg-white border border-mist p-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-ink/50">Total Listings</p>
+      <p class="mt-1 font-display font-extrabold text-2xl text-ink">{{ products|length }}</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-mist p-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-ink/50">Live</p>
+      <p class="mt-1 font-display font-extrabold text-2xl text-lagoon">{{ live_count }}</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-mist p-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-ink/50">Pending Review</p>
+      <p class="mt-1 font-display font-extrabold text-2xl text-marigold">{{ pending_count }}</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-mist p-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-ink/50">Archived</p>
+      <p class="mt-1 font-display font-extrabold text-2xl text-ink/70">{{ archived_count }}</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-mist p-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-ink/50">Escrow Held</p>
+      <p class="mt-1 font-display font-extrabold text-lg text-amber-700">{{ ledger_curr }} {{ ledger.held_display or "0.00" }}</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-mist p-4">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-ink/50">Net Earnings</p>
+      <p class="mt-1 font-display font-extrabold text-lg text-lagoon">{{ currency_symbol }}{{ "%.2f"|format(sales.net or 0) }}</p>
+    </div>
+  </div>
+
+  <!-- Sales Breakdown -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="rounded-2xl bg-white border border-mist p-5">
+      <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">Gross Sales</p>
+      <p class="mt-1.5 font-display font-extrabold text-2xl text-ink">{{ currency_symbol }}{{ "%.2f"|format(sales.gross or 0) }}</p>
+      <p class="mt-1 text-[11px] text-ink/50">{{ sales.items_sold or 0 }} item(s) across {{ sales.orders_count or 0 }} order(s)</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-mist p-5">
+      <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">Platform Commission (15%)</p>
+      <p class="mt-1.5 font-display font-extrabold text-2xl text-coral">{{ currency_symbol }}{{ "%.2f"|format(sales.commission or 0) }}</p>
+    </div>
+    <div class="rounded-2xl bg-white border border-mist p-5">
+      <p class="text-xs font-semibold uppercase tracking-wider text-ink/50">Available / Paid Ledger</p>
+      <p class="mt-1.5 font-display font-extrabold text-2xl text-lagoon">
+        {{ ledger_curr }} {{ ledger.available_display or "0.00" }}
+      </p>
+      <p class="mt-1 text-[11px] text-ink/50">Paid out: {{ ledger_curr }} {{ ledger.paid_display or "0.00" }}</p>
+    </div>
+  </div>
+
+  <!-- Workspace Tabs -->
+  <div class="flex flex-wrap gap-2 border-b border-mist pb-3" role="tablist">
+    <button type="button" data-tab-btn="overview" class="seller-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-ink text-paper transition cursor-pointer">
+      <i class="fas fa-chart-line mr-1.5"></i>Overview &amp; Currency
+    </button>
+    <button type="button" data-tab-btn="orders" class="seller-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-ink border border-mist transition cursor-pointer">
+      <i class="fas fa-truck mr-1.5"></i>Sub-Orders ({{ sub_orders|length }})
+    </button>
+    <button type="button" data-tab-btn="catalog" class="seller-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-ink border border-mist transition cursor-pointer">
+      <i class="fas fa-boxes-stacked mr-1.5"></i>Catalog ({{ products|length }})
+    </button>
+    <button type="button" data-tab-btn="rfq" class="seller-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-ink border border-mist transition cursor-pointer">
+      <i class="fas fa-file-invoice-dollar mr-1.5"></i>RFQs ({{ rfqs|length }})
+    </button>
+  </div>
+
+  <!-- Overview Panel -->
+  <div id="panel-overview" class="seller-panel space-y-8">
+    {% if by_curr %}
+    <div class="rounded-2xl bg-white border border-mist p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-display font-bold text-base text-ink">Ledger by Currency</h2>
+        <span class="text-xs text-ink/50">From sub-orders &amp; escrow</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for curr_code, b in by_curr.items() %}
+        <div class="rounded-xl border border-mist bg-paper/40 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-display font-bold text-sm text-ink">{{ curr_code }}</span>
+            <span class="text-[11px] font-semibold text-ink/55">15% fee: {{ curr_code }} {{ b.fees_display }}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <p class="text-ink/50">Gross</p>
+              <p class="font-semibold text-ink">{{ curr_code }} {{ b.gross_display }}</p>
+            </div>
+            <div>
+              <p class="text-ink/50">Escrow Held</p>
+              <p class="font-semibold text-amber-700">{{ curr_code }} {{ b.held_display }}</p>
+            </div>
+            <div>
+              <p class="text-ink/50">Available</p>
+              <p class="font-semibold text-lagoon">{{ curr_code }} {{ b.available_display }}</p>
+            </div>
+            <div>
+              <p class="text-ink/50">Paid Out</p>
+              <p class="font-semibold text-ink">{{ curr_code }} {{ b.paid_display }}</p>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="rounded-2xl bg-white border border-mist p-5">
+      <div class="flex items-center justify-between gap-3 mb-1">
+        <h2 class="font-display font-bold text-base text-ink">Sales Trend</h2>
+        <span class="text-xs text-ink/50">Last 14 days</span>
+      </div>
+
+      {% set chart_total = sales_by_day|sum(attribute="total") %}
+      {% if chart_total > 0 %}
+      <div class="relative mt-3" id="salesChartWrap">
+        <svg id="salesChart" viewBox="0 0 600 180" class="w-full h-[160px] sm:h-[180px]" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="salesTooltip" class="hidden absolute pointer-events-none rounded-lg bg-ink text-paper text-[11px] font-semibold px-2.5 py-1.5 shadow-card whitespace-nowrap" style="transform: translate(-50%, -115%);"></div>
+      </div>
+      <script type="application/json" id="salesByDayData">{{ sales_by_day|tojson }}</script>
+      <p class="mt-2 text-[11px] text-ink/45">Currency: {{ current_currency }} ({{ currency_symbol }})</p>
+
+      <details class="mt-3">
+        <summary class="text-xs font-semibold text-lagoon cursor-pointer select-none">View as table</summary>
+        <div class="mt-2 overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead>
+              <tr class="text-ink/50 border-b border-mist">
+                <th class="py-1.5 pr-4 font-semibold">Date</th>
+                <th class="py-1.5 font-semibold">Sales</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for day in sales_by_day %}
+              <tr class="border-b border-mist/60 last:border-b-0">
+                <td class="py-1.5 pr-4 text-ink/70">{{ day.label }}</td>
+                <td class="py-1.5 text-ink font-semibold">{{ currency_symbol }}{{ "%.2f"|format(day.total) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      {% else %}
+      <p class="mt-3 text-sm text-ink/60">No sales in the last 14 days yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="rounded-2xl bg-white border border-mist p-5">
+      <h2 class="font-display font-bold text-base text-ink mb-1">Store &amp; Settlement Currency</h2>
+      <p class="text-xs text-ink/55 mb-3">New listings you add will be priced in this currency. Existing orders preserve their frozen FX snapshot.</p>
+      <form action="{{ url_for('update_seller_currency') }}" method="post" class="flex flex-col sm:flex-row gap-3 sm:items-center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <select name="currency" class="w-full sm:w-64 rounded-xl border border-mist bg-paper/40 px-3.5 py-2.5 text-sm text-ink outline-none focus:bg-white focus:border-ink transition">
+          {% for code, info in currencies.items() %}
+          <option value="{{ code }}" {{ 'selected' if code == current_currency else '' }}>{{ info.label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-ink text-paper text-sm font-semibold hover:bg-lagoon transition-colors cursor-pointer shrink-0">
+          Save
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sub-Orders Panel -->
+  <div id="panel-orders" class="seller-panel hidden rounded-2xl bg-white border border-mist overflow-hidden">
+    <div class="px-5 py-4 border-b border-mist flex items-center justify-between">
+      <h2 class="font-display font-bold text-lg text-ink">Sub-Orders &amp; Fulfillment</h2>
+      <span class="text-xs text-ink/55">Escrow releases after delivery &amp; hold period</span>
+    </div>
+    {% if sub_orders %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-mist text-ink/55 uppercase">
+          <tr>
+            <th class="py-3 px-5">Sub-Order</th>
+            <th class="py-3 px-4">Items</th>
+            <th class="py-3 px-4">Net Earning</th>
+            <th class="py-3 px-4">Payment</th>
+            <th class="py-3 px-4">Escrow</th>
+            <th class="py-3 px-5">Tracking &amp; Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-mist">
+          {% for sub in sub_orders %}
+          <tr>
+            <td class="py-3.5 px-5 font-semibold text-ink">{{ sub.sub_order_id }}</td>
+            <td class="py-3.5 px-4 text-ink/75">{{ sub['items']|length }}</td>
+            <td class="py-3.5 px-4 font-semibold text-ink">{{ sub.currency or current_currency }} {{ sub.earning_display or sub.seller_earning_minor or 0 }}</td>
+            <td class="py-3.5 px-4">
+              {% set sub_pay_status = sub.payment_status or 'pending_payment' %}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ 'bg-lagoon/15 text-lagoon' if sub_pay_status == 'paid' else 'bg-mist text-ink' }}">{{ sub_pay_status.replace('_', ' ') }}</span>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-mist text-ink">{{ sub.payout_status or 'held' }}</span>
+            </td>
+            <td class="py-3.5 px-5">
+              {% if sub.has_physical %}
+              <form method="POST" action="{{ url_for('seller_update_sub_order', sub_order_id=sub.sub_order_id) }}" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="tracking_number" value="{{ sub.tracking_number or '' }}" placeholder="Waybill / Tracking" class="px-2.5 py-1.5 rounded-lg border border-mist text-xs w-36">
+                <select name="fulfillment_status" class="px-2.5 py-1.5 rounded-lg border border-mist text-xs bg-white">
+                  {% for st in ['processing', 'shipped', 'delivered'] %}
+                  <option value="{{ st }}" {{ 'selected' if sub.fulfillment_status == st else '' }}>{{ st|capitalize }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-ink text-paper font-semibold hover:bg-lagoon transition cursor-pointer">Save</button>
+              </form>
+              {% else %}
+              <span class="text-lagoon font-semibold"><i class="fas fa-bolt mr-1"></i>Digital auto-delivered</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="px-5 py-12 text-center text-sm text-ink/60">No sub-orders yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- Catalog Panel -->
+  <div id="panel-catalog" class="seller-panel hidden rounded-2xl bg-white border border-mist overflow-hidden">
+    <div class="px-5 py-4 border-b border-mist flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="font-display font-bold text-lg text-ink">Your Products</h2>
+        <p class="text-xs text-ink/55">Use Archive instead of deleting so order history, receipts, and buyer downloads stay intact.</p>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="catalogFilters">
+        <button type="button" data-filter="all" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-ink text-paper cursor-pointer">All</button>
+        <button type="button" data-filter="approved" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper text-ink border border-mist cursor-pointer">Live</button>
+        <button type="button" data-filter="pending" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper text-ink border border-mist cursor-pointer">Pending</button>
+        <button type="button" data-filter="rejected" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper text-ink border border-mist cursor-pointer">Rejected ({{ rejected_count }})</button>
+        <button type="button" data-filter="archived" class="cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-paper text-ink border border-mist cursor-pointer">Archived ({{ archived_count }})</button>
+      </div>
+    </div>
+
+    {% if products %}
+    <div class="divide-y divide-mist">
+      {% for p in products %}
+      {% set p_status = (p.status or ('approved' if p.approved else 'pending'))|lower %}
+      <div class="catalog-row flex flex-wrap items-center gap-4 px-5 py-4" data-status="{{ p_status }}">
+        <div class="shrink-0 w-12 h-12 rounded-xl bg-paper border border-mist grid place-items-center text-ink/40">
+          <i class="fas {{ 'fa-file-zipper' if p.fulfillment_type == 'digital' else 'fa-box' }}"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="font-display font-bold text-sm text-ink truncate">{{ p.title }}</p>
+          <p class="text-xs text-ink/55 mt-0.5">
+            {{ p.category|capitalize }} &middot; {{ "Digital" if p.fulfillment_type == "digital" else "Physical" }}
+            {% if p.sku %} &middot; SKU: {{ p.sku }}{% endif %}
+            {% if p.moq %} &middot; MOQ: {{ p.moq }}{% endif %}
+            {% if p.fulfillment_type == "physical" and p.stock is not none %} &middot; Stock: {{ p.stock }}{% endif %}
+          </p>
+          {% if p_status == 'rejected' and p.rejection_reason %}
+          <p class="text-xs text-coral mt-1">Reason: {{ p.rejection_reason }}</p>
+          {% endif %}
+        </div>
+
+        <p class="font-display font-extrabold text-sm text-ink shrink-0">
+          {{ p.currency_symbol or "$" }}{{ "%.2f"|format(p.price|float) }}
+        </p>
+
+        <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold
+          {% if p_status == 'approved' %}bg-lagoon/15 text-lagoon
+          {% elif p_status == 'archived' %}bg-ink/10 text-ink/70
+          {% elif p_status == 'rejected' %}bg-coral/15 text-coral
+          {% else %}bg-marigold/20 text-ink{% endif %}">
+          {{ "Live" if p_status == "approved" else ("Pending review" if p_status == "pending" else p_status|capitalize) }}
+        </span>
+
+        {% if p_status != 'archived' %}
+        <a href="{{ url_for('edit_product', slug=p.slug) }}" class="shrink-0 px-3 py-1.5 rounded-lg border border-mist text-xs font-semibold text-ink hover:bg-paper transition">
+          <i class="fas fa-pen mr-1"></i>Edit
+        </a>
+        <form action="{{ url_for('archive_seller_product_route', slug=p.slug) }}" method="post" class="shrink-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="px-3 py-1.5 rounded-lg border border-mist text-xs font-semibold text-ink hover:bg-paper transition cursor-pointer">
+            <i class="fas fa-box-archive mr-1"></i>Archive
+          </button>
+        </form>
+        {% else %}
+        <form action="{{ url_for('restore_seller_product_route', slug=p.slug) }}" method="post" class="shrink-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="px-3 py-1.5 rounded-lg bg-ink text-paper text-xs font-semibold hover:bg-lagoon transition cursor-pointer">
+            <i class="fas fa-rotate-left mr-1"></i>Restore
+          </button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="px-5 py-14 text-center">
+      <p class="text-sm text-ink/70">You haven't listed any products yet.</p>
+      <a href="{{ url_for('new_product') }}" class="mt-4 inline-flex px-5 py-2.5 rounded-xl bg-ink text-paper text-sm font-semibold hover:bg-lagoon transition-colors">
+        Add your first product
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- RFQs Panel -->
+  <div id="panel-rfq" class="seller-panel hidden rounded-2xl bg-white border border-mist p-6">
+    <h2 class="font-display font-bold text-lg text-ink mb-2">Wholesale &amp; Bulk RFQs</h2>
+    {% if rfqs %}
+    <div class="divide-y divide-mist">
+      {% for r in rfqs %}
+      <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <p class="font-semibold text-ink">{{ r.product_title or r.product_slug }} &middot; Qty {{ r.quantity }}</p>
+          <p class="text-ink/60 mt-0.5">{{ r.buyer_email }} &mdash; {{ r.notes }}</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full font-bold uppercase bg-mist text-ink">{{ r.status or 'open' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-ink/60">No wholesale quote requests yet.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var tabBtns = document.querySelectorAll('.seller-tab-btn');
+  var panels = document.querySelectorAll('.seller-panel');
+  tabBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.getAttribute('data-tab-btn');
+      tabBtns.forEach(function (b) {
+        var active = b === btn;
+        b.className = 'seller-tab-btn px-4 py-2 rounded-full text-xs font-semibold transition cursor-pointer ' +
+          (active ? 'bg-ink text-paper' : 'bg-white text-ink border border-mist');
+      });
+      panels.forEach(function (p) {
+        p.classList.toggle('hidden', p.id !== 'panel-' + target);
+      });
+    });
+  });
+
+  var filterBtns = document.querySelectorAll('.cat-filter-btn');
+  var rows = document.querySelectorAll('.catalog-row');
+  filterBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var status = btn.getAttribute('data-filter');
+      filterBtns.forEach(function (b) {
+        var active = b === btn;
+        b.className = 'cat-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ' +
+          (active ? 'bg-ink text-paper' : 'bg-paper text-ink border border-mist');
+      });
+      rows.forEach(function (r) {
+        r.classList.toggle('hidden', status !== 'all' && r.getAttribute('data-status') !== status);
+      });
+    });
+  });
+
+  var dataEl = document.getElementById('salesByDayData');
+  var svg = document.getElementById('salesChart');
+  if (!dataEl || !svg) return;
+
+  var data = JSON.parse(dataEl.textContent);
+  var currencySymbol = {{ currency_symbol|tojson }};
+  var n = data.length;
+  if (n < 2) return;
+
+  var W = 600, H = 180;
+  var padX = 8, padTop = 20, padBottom = 20;
+  var x0 = padX, x1 = W - padX;
+  var y0 = padTop, y1 = H - padBottom;
+
+  var maxVal = Math.max.apply(null, data.map(function (d) { return d.total; }));
+  maxVal = maxVal > 0 ? maxVal * 1.2 : 1;
+
+  var xAt = function (i) { return x0 + (i * (x1 - x0)) / (n - 1); };
+  var yAt = function (v) { return y1 - (v / maxVal) * (y1 - y0); };
+
+  var ns = 'http://www.w3.org/2000/svg';
+  var el = function (tag, attrs) {
+    var node = document.createElementNS(ns, tag);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    return node;
+  };
+
+  [0.25, 0.5, 0.75].forEach(function (f) {
+    var gy = y0 + f * (y1 - y0);
+    svg.appendChild(el('line', { x1: x0, x2: x1, y1: gy, y2: gy, stroke: '#0B2A4A', 'stroke-opacity': '0.08', 'stroke-width': '1' }));
+  });
+
+  var gradientId = 'salesGradient';
+  var defs = el('defs', {});
+  var grad = el('linearGradient', { id: gradientId, x1: '0', y1: '0', x2: '0', y2: '1' });
+  grad.appendChild(el('stop', { offset: '0%', 'stop-color': '#0E7C86', 'stop-opacity': '0.22' }));
+  grad.appendChild(el('stop', { offset: '100%', 'stop-color': '#0E7C86', 'stop-opacity': '0' }));
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  var linePoints = data.map(function (d, i) { return xAt(i) + ',' + yAt(d.total); });
+  var areaD = 'M' + linePoints.join(' L') + ' L' + xAt(n - 1) + ',' + y1 + ' L' + xAt(0) + ',' + y1 + ' Z';
+  svg.appendChild(el('path', { d: areaD, fill: 'url(#' + gradientId + ')', stroke: 'none' }));
+
+  var lineD = 'M' + linePoints.join(' L');
+  svg.appendChild(el('path', { d: lineD, fill: 'none', stroke: '#0E7C86', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+
+  [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) {
+    svg.appendChild(el('text', {
+      x: xAt(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle'),
+      'font-size': '10', fill: '#0B2A4A', 'fill-opacity': '0.45'
+    })).textContent = data[i].label;
+  });
+
+  var lastX = xAt(n - 1), lastY = yAt(data[n - 1].total);
+  var endLabel = el('text', { x: lastX, y: Math.max(lastY - 10, 12), 'text-anchor': 'end', 'font-size': '12', 'font-weight': '700', fill: '#0B2A4A' });
+  endLabel.textContent = currencySymbol + data[n - 1].total.toFixed(2);
+  svg.appendChild(endLabel);
+
+  var crosshair = el('line', { y1: y0, y2: y1, stroke: '#0B2A4A', 'stroke-opacity': '0.25', 'stroke-width': '1', visibility: 'hidden' });
+  svg.appendChild(crosshair);
+  var hoverDot = el('circle', { r: '4', fill: '#0E7C86', stroke: '#FFFFFF', 'stroke-width': '2', visibility: 'hidden' });
+  svg.appendChild(hoverDot);
+
+  var overlay = el('rect', { x: x0, y: 0, width: x1 - x0, height: H, fill: 'transparent' });
+  svg.appendChild(overlay);
+
+  var tooltip = document.getElementById('salesTooltip');
+  var wrap = document.getElementById('salesChartWrap');
+
+  var onMove = function (evt) {
+    var rect = svg.getBoundingClientRect();
+    var scaleX = W / rect.width;
+    var mx = (evt.clientX - rect.left) * scaleX;
+    var i = Math.round(((mx - x0) / (x1 - x0)) * (n - 1));
+    i = Math.max(0, Math.min(n - 1, i));
+
+    var px = xAt(i), py = yAt(data[i].total);
+    crosshair.setAttribute('x1', px);
+    crosshair.setAttribute('x2', px);
+    crosshair.setAttribute('visibility', 'visible');
+    hoverDot.setAttribute('cx', px);
+    hoverDot.setAttribute('cy', py);
+    hoverDot.setAttribute('visibility', 'visible');
+
+    if (tooltip) {
+      tooltip.textContent = data[i].label + ': ' + currencySymbol + data[i].total.toFixed(2);
+      tooltip.classList.remove('hidden');
+      tooltip.style.left = ((px / W) * 100) + '%';
+      tooltip.style.top = ((py / H) * 100) + '%';
+    }
+  };
+
+  var onLeave = function () {
+    crosshair.setAttribute('visibility', 'hidden');
+    hoverDot.setAttribute('visibility', 'hidden');
+    if (tooltip) tooltip.classList.add('hidden');
+  };
+
+  overlay.addEventListener('mousemove', onMove);
+  overlay.addEventListener('mouseleave', onLeave);
+  if (wrap) {
+    wrap.addEventListener('touchmove', function (e) {
+      if (e.touches && e.touches[0]) onMove(e.touches[0]);
+    }, { passive: true });
+    wrap.addEventListener('touchend', onLeave);
+  }
+}());
+</script>
+{% endblock %}

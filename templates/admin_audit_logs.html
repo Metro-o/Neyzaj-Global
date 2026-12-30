@@ -1,0 +1,46 @@
+{% extends "admin_shell.html" %}
+
+{% block page %}
+<section class="px-4 sm:px-6 py-8 md:py-12">
+  <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-admintext mb-6">Audit Log</h1>
+
+  <div class="rounded-2xl bg-adminpanel border border-adminline shadow-panel overflow-x-auto">
+    <table class="w-full text-left border-collapse min-w-[820px]">
+      <thead>
+        <tr class="border-b border-adminline text-xs font-bold uppercase text-admintext2">
+          <th class="py-3 pl-5 pr-4">When</th>
+          <th class="py-3 px-4">Actor</th>
+          <th class="py-3 px-4">Action</th>
+          <th class="py-3 px-4">Target</th>
+          <th class="py-3 pr-5 pl-4">Details</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-adminline text-sm">
+        {% for entry in logs %}
+        <tr>
+          <td class="py-3.5 pl-5 pr-4 text-admintext2 whitespace-nowrap">
+            {{ entry.created_at.strftime('%b %d, %Y · %H:%M') if entry.created_at else '—' }}
+          </td>
+          <td class="py-3.5 px-4 text-admintext">{{ entry.actor_email or '—' }}</td>
+          <td class="py-3.5 px-4">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-lagoon/15 text-lagoon">{{ entry.action }}</span>
+          </td>
+          <td class="py-3.5 px-4 text-admintext2">
+            {{ entry.target_type }} &middot; <span class="font-mono">{{ entry.target_id }}</span>
+          </td>
+          <td class="py-3.5 pr-5 pl-4 text-xs text-admintext2">
+            {% if entry.metadata %}
+              {% for k, v in entry.metadata.items() %}{{ k }}: {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="py-10 text-center text-admintext2">No audit log entries yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

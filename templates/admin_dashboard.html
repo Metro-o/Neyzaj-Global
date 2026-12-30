@@ -1,0 +1,122 @@
+{% extends "admin_shell.html" %}
+
+{% block page %}
+<section class="px-4 sm:px-6 py-8 md:py-12">
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-wider text-lagoon">NEYZAJ GLOBAL Control</p>
+      <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-admintext mt-1">Overview</h1>
+    </div>
+    <a href="{{ url_for('marketplace') }}" class="px-4 py-2 rounded-full border border-adminline bg-adminpanel text-xs font-semibold text-admintext2 hover:text-admintext hover:border-lagoon/50 transition-colors">
+      View Marketplace
+    </a>
+  </div>
+
+  <!-- Metrics Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+    <div class="rounded-2xl bg-adminpanel border border-adminline p-5">
+      <p class="text-xs font-semibold text-admintext2">Total GMV</p>
+      <p class="font-display font-extrabold text-2xl text-admintext mt-1">${{ "%.2f"|format(metrics.gmv_total) }}</p>
+      <p class="text-[11px] text-admintext2/80 mt-1">{{ metrics.orders_count }} orders</p>
+    </div>
+
+    <div class="rounded-2xl bg-adminpanel border border-adminline p-5">
+      <p class="text-xs font-semibold text-admintext2">Commission</p>
+      <p class="font-display font-extrabold text-2xl text-lagoon mt-1">${{ "%.2f"|format(metrics.commission_total) }}</p>
+      <p class="text-[11px] text-admintext2/80 mt-1">Platform revenue</p>
+    </div>
+
+    <div class="rounded-2xl bg-adminpanel border border-adminline p-5">
+      <p class="text-xs font-semibold text-admintext2">Seller Payouts</p>
+      <p class="font-display font-extrabold text-2xl text-admintext mt-1">${{ "%.2f"|format(metrics.payout_total) }}</p>
+      <p class="text-[11px] text-admintext2/80 mt-1">Net to sellers</p>
+    </div>
+
+    <div class="rounded-2xl bg-adminpanel border border-adminline p-5">
+      <p class="text-xs font-semibold text-admintext2">Pending Review</p>
+      <p class="font-display font-extrabold text-2xl text-marigold mt-1">{{ metrics.pending_count }}</p>
+      <p class="text-[11px] text-admintext2/80 mt-1">{{ metrics.approved_count }} approved</p>
+    </div>
+
+    <div class="rounded-2xl bg-adminpanel border border-adminline p-5 col-span-2 lg:col-span-1">
+      <p class="text-xs font-semibold text-admintext2">Users &amp; Sellers</p>
+      <p class="font-display font-extrabold text-2xl text-admintext mt-1">{{ metrics.users_count }}</p>
+      <p class="text-[11px] text-admintext2/80 mt-1">{{ metrics.sellers_count }} sellers</p>
+    </div>
+  </div>
+
+  <!-- Graphs -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-8 rounded-2xl bg-adminpanel border border-adminline p-6 shadow-panel">
+      <div class="flex items-center justify-between gap-3 mb-1">
+        <h2 class="font-display font-bold text-base text-admintext">Revenue vs. Commission</h2>
+        <span class="text-xs text-admintext2">Last {{ chart_series.labels|length }} active day(s)</span>
+      </div>
+      <div class="flex items-center gap-4 mt-2 mb-3 text-xs font-semibold text-admintext2">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#94A3B8] inline-block"></span> Revenue</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-lagoon inline-block"></span> Commission</span>
+      </div>
+      {% if chart_series.labels %}
+      <svg viewBox="0 0 600 220" class="w-full h-56" preserveAspectRatio="none" role="img" aria-label="Daily revenue and commission">
+        {% set max_val = (chart_series.revenue + chart_series.commission)|max %}
+        {% set max_val = max_val if max_val and max_val > 0 else 1 %}
+        {% set n = chart_series.labels|length %}
+        {% set group_w = 600 / n %}
+        {% for label in chart_series.labels %}
+          {% set rev = chart_series.revenue[loop.index0] %}
+          {% set comm = chart_series.commission[loop.index0] %}
+          {% set gx = loop.index0 * group_w %}
+          {% set bar_w = (group_w * 0.3)|round(0, 'floor') %}
+          {% set rev_h = (rev / max_val * 170)|round(0, 'floor') %}
+          {% set comm_h = (comm / max_val * 170)|round(0, 'floor') %}
+          <rect x="{{ gx + group_w*0.2 }}" y="{{ 180 - rev_h }}" width="{{ bar_w }}" height="{{ rev_h }}" rx="2" fill="#94A3B8">
+            <title>{{ label }} — Revenue: ${{ "%.2f"|format(rev) }}</title>
+          </rect>
+          <rect x="{{ gx + group_w*0.5 }}" y="{{ 180 - comm_h }}" width="{{ bar_w }}" height="{{ comm_h }}" rx="2" fill="#16A34A">
+            <title>{{ label }} — Commission: ${{ "%.2f"|format(comm) }}</title>
+          </rect>
+          <text x="{{ gx + group_w/2 }}" y="196" text-anchor="middle" font-size="10" fill="#6B7280">{{ label[5:] }}</text>
+        {% endfor %}
+        <line x1="0" y1="180" x2="600" y2="180" stroke="#E5E7EB" stroke-width="1"/>
+      </svg>
+      {% else %}
+      <p class="text-sm text-admintext2 py-10 text-center">No orders yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="lg:col-span-4 rounded-2xl bg-adminpanel border border-adminline p-6 shadow-panel">
+      <h2 class="font-display font-bold text-base text-admintext mb-4">Products Moderation</h2>
+      {% set total_mod = status_counts.approved + status_counts.pending + status_counts.rejected %}
+      {% if total_mod > 0 %}
+      <svg viewBox="0 0 300 24" class="w-full h-6" preserveAspectRatio="none" role="img" aria-label="Product moderation status breakdown">
+        {% set aw = (status_counts.approved / total_mod * 300)|round(0, 'floor') %}
+        {% set pw = (status_counts.pending / total_mod * 300)|round(0, 'floor') %}
+        {% set rw = 300 - aw - pw %}
+        <rect x="0" y="0" width="{{ aw }}" height="24" fill="#16A34A"><title>Approved: {{ status_counts.approved }}</title></rect>
+        <rect x="{{ aw }}" y="0" width="{{ pw }}" height="24" fill="#D97706"><title>Pending: {{ status_counts.pending }}</title></rect>
+        <rect x="{{ aw + pw }}" y="0" width="{{ rw }}" height="24" fill="#DC2626"><title>Rejected: {{ status_counts.rejected }}</title></rect>
+      </svg>
+      <div class="mt-4 space-y-2 text-sm">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 text-admintext2"><span class="w-2.5 h-2.5 rounded-full bg-lagoon inline-block"></span> Approved</span>
+          <span class="font-semibold text-admintext">{{ status_counts.approved }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 text-admintext2"><span class="w-2.5 h-2.5 rounded-full bg-marigold inline-block"></span> Pending</span>
+          <span class="font-semibold text-admintext">{{ status_counts.pending }}</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 text-admintext2"><span class="w-2.5 h-2.5 rounded-full bg-coral inline-block"></span> Rejected</span>
+          <span class="font-semibold text-admintext">{{ status_counts.rejected }}</span>
+        </div>
+      </div>
+      <a href="{{ url_for('admin_products', status='pending') }}" class="mt-4 block text-center py-2 rounded-lg border border-adminline text-xs font-semibold text-admintext2 hover:text-admintext hover:border-lagoon/50 transition-colors">
+        Review pending products
+      </a>
+      {% else %}
+      <p class="text-sm text-admintext2 py-10 text-center">No products yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "admin_base.html" %}
+
+{% block content %}
+{% set nav_items = [
+  ('overview', 'admin_dashboard', 'Overview', 'M4 13h6V4H4v9zm0 7h6v-5H4v5zm10 0h6V11h-6v9zm0-16v5h6V4h-6z'),
+  ('products', 'admin_products', 'Products', 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8'),
+  ('users', 'admin_users', 'Users', 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'),
+  ('orders', 'admin_orders', 'Orders & Payouts', 'M3 7h18M3 7l1.5 12.5A2 2 0 0 0 6.5 21h11a2 2 0 0 0 2-1.5L21 7M3 7l2-4h14l2 4M9 11h6'),
+  ('sessions', 'admin_sessions', 'Sessions', 'M3 5h18v11H3zM9 20h6M12 16v4'),
+  ('audit', 'admin_audit_logs', 'Audit Log', 'M12 8v5l3 3M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'),
+  ('profile', 'admin_profile', 'My Profile', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'),
+  ('settings', 'admin_settings', 'Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'),
+  ('system', 'admin_system', 'System', 'M4 7c0-1.1 3.6-2 8-2s8 .9 8 2-3.6 2-8 2-8-.9-8-2zM4 7v5c0 1.1 3.6 2 8 2s8-.9 8-2V7M4 12v5c0 1.1 3.6 2 8 2s8-.9 8-2v-5'),
+] %}
+
+<div class="max-w-[1500px] mx-auto">
+  <!-- Mobile tab bar -->
+  <nav class="md:hidden flex gap-1.5 overflow-x-auto px-4 py-3 border-b border-adminline" aria-label="Admin sections">
+    {% for key, endpoint, label, icon_d in nav_items %}
+    <a href="{{ url_for(endpoint) }}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors {{ 'bg-lagoon/15 text-lagoon' if active_tab == key else 'text-admintext2 hover:text-admintext' }}">
+      {{ label }}
+    </a>
+    {% endfor %}
+  </nav>
+
+  <div class="flex">
+    <!-- Desktop sidebar -->
+    <aside class="hidden md:block w-60 shrink-0 border-r border-adminline min-h-[calc(100vh-56px)] py-6 px-3">
+      <nav class="space-y-1 text-sm font-semibold" aria-label="Admin sections">
+        {% for key, endpoint, label, icon_d in nav_items %}
+        <a href="{{ url_for(endpoint) }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors {{ 'bg-lagoon/15 text-lagoon' if active_tab == key else 'text-admintext2 hover:text-admintext hover:bg-adminpanel' }}">
+          <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon_d }}"/></svg>
+          {{ label }}
+        </a>
+        {% endfor %}
+      </nav>
+    </aside>
+
+    <div class="flex-1 min-w-0">
+      {% block page %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

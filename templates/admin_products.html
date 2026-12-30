@@ -1,0 +1,96 @@
+{% extends "admin_shell.html" %}
+
+{% block page %}
+<section class="px-4 sm:px-6 py-8 md:py-12">
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-admintext">Products</h1>
+  </div>
+
+  <!-- Status filter tabs -->
+  <div class="flex items-center gap-2 mb-6 overflow-x-auto pb-1">
+    {% for key, label in [('all', 'All'), ('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected')] %}
+    <a href="{{ url_for('admin_products', status=key) }}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors {{ 'bg-lagoon text-adminbg border-lagoon' if status_filter == key else 'border-adminline text-admintext2 hover:text-admintext' }}">
+      {{ label }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="rounded-2xl bg-adminpanel border border-adminline shadow-panel">
+    {% if products %}
+    <div class="divide-y divide-adminline">
+      {% for p in products %}
+      {% set st = (p.status or 'pending')|lower %}
+      <div class="p-5">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="font-display font-bold text-admintext">{{ p.title }}</p>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                {% if st == 'approved' %}bg-lagoon/15 text-lagoon
+                {% elif st == 'rejected' %}bg-coral/15 text-coral
+                {% else %}bg-marigold/20 text-marigold{% endif %}">
+                {{ st }}
+              </span>
+              {% if p.featured %}
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-200 text-slate-600">Featured</span>
+              {% endif %}
+            </div>
+            <p class="text-xs text-admintext2 mt-1">
+              {{ p.category|capitalize }} &middot; {{ p.currency_symbol or "$" }}{{ "%.2f"|format(p.price or 0) }} &middot;
+              by {{ p.seller_name or p.seller_email }} &middot; <span class="font-mono">{{ p.slug }}</span>
+            </p>
+            {% if st == 'rejected' and p.rejection_reason %}
+            <p class="mt-2 text-xs text-coral bg-coral/10 border border-coral/20 rounded-lg px-3 py-2 max-w-lg">
+              Rejection reason: {{ p.rejection_reason }}
+            </p>
+            {% endif %}
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            {% if st != 'approved' %}
+            <form action="{{ url_for('moderate_product', slug=p.slug) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="approve">
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-lagoon text-adminbg text-xs font-semibold hover:brightness-110 transition cursor-pointer">
+                Approve
+              </button>
+            </form>
+            {% endif %}
+
+            {% if st != 'rejected' %}
+            <details class="relative">
+              <summary class="list-none px-3 py-1.5 rounded-lg bg-coral/15 text-coral text-xs font-semibold hover:bg-coral/25 transition cursor-pointer select-none">
+                Reject
+              </summary>
+              <form action="{{ url_for('moderate_product', slug=p.slug) }}" method="post" class="absolute right-0 mt-2 w-64 rounded-xl bg-adminpanel2 border border-adminline shadow-panel p-3 z-10 space-y-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="reject">
+                <label class="block text-[11px] font-semibold text-admintext2">Reason (optional)</label>
+                <textarea name="reason" rows="2" class="w-full rounded-lg border border-adminline bg-adminbg/60 px-2.5 py-1.5 text-xs text-admintext outline-none focus:border-coral transition"></textarea>
+                <button type="submit" class="w-full py-1.5 rounded-lg bg-coral text-adminbg text-xs font-semibold hover:brightness-110 transition cursor-pointer">
+                  Confirm Reject
+                </button>
+              </form>
+            </details>
+            {% endif %}
+
+            {% if st == 'approved' %}
+            <form action="{{ url_for('feature_product', slug=p.slug) }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="featured" value="{{ '0' if p.featured else '1' }}">
+              <button type="submit" class="px-3 py-1.5 rounded-lg border border-adminline text-admintext2 text-xs font-semibold hover:text-admintext hover:border-lagoon/50 transition cursor-pointer">
+                {{ "Unfeature" if p.featured else "Feature" }}
+              </button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-admintext2 p-10 text-center">No products found.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

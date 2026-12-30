@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set current_q = request.args.get('q', '') %}
+{% set current_cat = request.args.get('category', 'all') %}
+{% set current_type = request.args.get('type', 'all') %}
+{% set current_sort = request.args.get('sort', 'newest') %}
+
+{% set category_tabs = [
+  ('all', 'All Categories'),
+  ('ebooks', 'eBooks & Guides'),
+  ('templates', 'Templates'),
+  ('courses', 'Courses'),
+  ('planners', 'Planners'),
+  ('designs', 'Designs & Assets'),
+  ('physical', 'Physical Goods')
+] %}
+
+<!-- Header & Search Bar -->
+<section class="bg-white border-b border-mist">
+  <div class="max-w-6xl mx-auto px-5 py-10 md:py-14">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+      <div>
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-ink leading-tight">
+          Explore the Marketplace
+        </h1>
+        <p class="mt-2 text-base text-ink/70 max-w-2xl">
+          Discover reviewed digital downloads and physical goods directly from verified creators and sellers.
+        </p>
+      </div>
+
+      <!-- Search Form -->
+      <form action="{{ url_for('marketplace') }}" method="get" role="search" class="w-full lg:w-[420px] flex bg-paper rounded-2xl border border-mist p-1.5 focus-within:border-lagoon focus-within:bg-white focus-within:ring-2 focus-within:ring-lagoon/20 transition-all">
+        {% if current_cat != 'all' %}
+        <input type="hidden" name="category" value="{{ current_cat }}">
+        {% endif %}
+        {% if current_type != 'all' %}
+        <input type="hidden" name="type" value="{{ current_type }}">
+        {% endif %}
+        {% if current_sort != 'newest' %}
+        <input type="hidden" name="sort" value="{{ current_sort }}">
+        {% endif %}
+        <label for="marketSearch" class="sr-only">Search marketplace</label>
+        <input id="marketSearch" name="q" type="search" value="{{ current_q }}" placeholder="Search products, sellers, topics..." class="flex-1 min-w-0 bg-transparent px-3.5 py-2.5 text-sm outline-none placeholder:text-ink/45">
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-lagoon text-paper text-sm font-semibold hover:bg-ink transition-colors inline-flex items-center gap-1.5 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-search"/></svg>
+          <span>Search</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Category Pills -->
+    <div class="mt-8 flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      {% for slug, label in category_tabs %}
+      <a
+        href="{{ url_for('marketplace', category=slug if slug != 'all' else None, type=current_type if current_type != 'all' else None, q=current_q if current_q else None, sort=current_sort if current_sort != 'newest' else None) }}"
+        class="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap border transition-colors {{ 'bg-ink text-paper border-ink' if current_cat == slug else 'bg-paper text-ink/75 border-mist hover:border-lagoon hover:text-lagoon' }}"
+      >
+        {{ label }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Filter Toolbar & Product Grid -->
+<section class="max-w-6xl mx-auto px-5 py-10 md:py-14">
+  <!-- Filter & Sort Bar -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-8 border-b border-mist">
+    <!-- Fulfillment Type Toggle (All / Digital / Physical) -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <span class="text-xs font-semibold uppercase tracking-wider text-ink/50 mr-1">Format:</span>
+      {% for t_val, t_label in [('all', 'All Formats'), ('digital', 'Digital Download'), ('physical', 'Physical Delivery')] %}
+      <a
+        href="{{ url_for('marketplace', category=current_cat if current_cat != 'all' else None, type=t_val if t_val != 'all' else None, q=current_q if current_q else None, sort=current_sort if current_sort != 'newest' else None) }}"
+        class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors {{ 'bg-lagoon text-paper border-lagoon' if current_type == t_val else 'bg-white text-ink/75 border-mist hover:border-ink/30' }}"
+      >
+        {{ t_label }}
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- Count & Sort Dropdown -->
+    <div class="flex items-center justify-between sm:justify-end gap-4">
+      <p class="text-xs font-medium text-ink/60">
+        {% if products %}
+          Showing <span class="font-bold text-ink">{{ products|length }}</span> {{ 'product' if products|length == 1 else 'products' }}
+        {% else %}
+          0 products found
+        {% endif %}
+      </p>
+
+      <form action="{{ url_for('marketplace') }}" method="get" class="flex items-center gap-2">
+        {% if current_q %}<input type="hidden" name="q" value="{{ current_q }}">{% endif %}
+        {% if current_cat != 'all' %}<input type="hidden" name="category" value="{{ current_cat }}">{% endif %}
+        {% if current_type != 'all' %}<input type="hidden" name="type" value="{{ current_type }}">{% endif %}
+        <label for="sortSelect" class="text-xs text-ink/60 font-medium">Sort:</label>
+        <select id="sortSelect" name="sort" onchange="this.form.submit()" class="rounded-xl border border-mist bg-white px-3 py-1.5 text-xs font-semibold text-ink outline-none focus:border-lagoon">
+          <option value="newest" {{ 'selected' if current_sort == 'newest' else '' }}>Newest</option>
+          <option value="price_asc" {{ 'selected' if current_sort == 'price_asc' else '' }}>Price: Low to High</option>
+          <option value="price_desc" {{ 'selected' if current_sort == 'price_desc' else '' }}>Price: High to Low</option>
+        </select>
+      </form>
+    </div>
+  </div>
+
+  {% if products %}
+  <!-- Dynamic Product Grid (Populated automatically as sellers add approved products) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    {% for p in products %}
+    <article class="lift-card group rounded-2xl bg-white border border-mist p-3.5 flex flex-col justify-between">
+      <a href="{{ url_for('product', slug=p.slug) }}" class="block">
+        <div class="cover relative rounded-xl bg-mist overflow-hidden">
+          {% if p.image_url %}
+          <img
+            src="{{ p.image_url }}"
+            alt="{{ p.title }}"
+            loading="lazy"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          >
+          {% else %}
+          <div class="w-full h-full grid place-items-center bg-ink/5 text-ink/30">
+            <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.6"><use href="#i-file"/></svg>
+          </div>
+          {% endif %}
+          <div class="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent opacity-75"></div>
+
+          <!-- Top Badges -->
+          <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs text-ink text-[11px] font-semibold shadow-xs">
+              {{ p.category_label or p.category|capitalize }}
+            </span>
+            {% if p.fulfillment_type == 'physical' %}
+            <span class="px-2.5 py-1 rounded-full bg-marigold text-ink text-[11px] font-bold">
+              Physical
+            </span>
+            {% else %}
+            <span class="px-2.5 py-1 rounded-full bg-ink/85 text-paper text-[11px] font-semibold">
+              Digital
+            </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="pt-3.5 px-1">
+          <div class="flex items-start justify-between gap-2.5">
+            <h2 class="font-display font-bold text-base text-ink group-hover:text-lagoon transition-colors line-clamp-2 leading-snug">
+              {{ p.title }}
+            </h2>
+            <span class="font-display font-extrabold text-base text-ink shrink-0">
+              {{ p.currency_symbol or "$" }}{{ "%.2f"|format(p.price|float) }}
+            </span>
+          </div>
+          <p class="text-xs text-ink/60 truncate mt-1.5">
+            by <span class="font-medium text-ink/80">{{ p.seller_name or p.seller }}</span>
+          </p>
+        </div>
+      </a>
+
+      <div class="mt-4 pt-3 border-t border-mist/80 flex items-center gap-2">
+        <a href="{{ url_for('product', slug=p.slug) }}" class="flex-1 text-center py-2 rounded-xl bg-paper border border-mist text-xs font-semibold text-ink hover:border-ink/30 transition-colors">
+          View details
+        </a>
+        {% if p.fulfillment_type == 'physical' and p.stock is not none and p.stock|int <= 0 %}
+        <button type="button" disabled class="px-3.5 py-2 rounded-xl bg-ink/10 text-ink/40 text-xs font-semibold cursor-not-allowed">
+          Out of stock
+        </button>
+        {% else %}
+        <form action="{{ url_for('add_to_cart') }}" method="post" class="js-cart-form" data-action="add">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="slug" value="{{ p.slug }}">
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-ink text-paper text-xs font-semibold hover:bg-lagoon transition-colors">
+            Add to cart
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- Clean Empty State (Shown when no products match or catalog is awaiting first seller listings) -->
+  <div class="rounded-3xl bg-white border border-mist p-10 sm:p-16 text-center max-w-2xl mx-auto my-6 shadow-soft">
+    <div class="mx-auto w-14 h-14 rounded-2xl bg-paper border border-mist grid place-items-center text-lagoon mb-5">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-search"/></svg>
+    </div>
+
+    {% if current_q or current_cat != 'all' or current_type != 'all' %}
+      <h2 class="font-display font-bold text-2xl text-ink">No matching products found</h2>
+      <p class="mt-2.5 text-sm text-ink/70 max-w-md mx-auto leading-relaxed">
+        We couldn't find any reviewed listings matching your current filters. Try clearing your filters or searching with different keywords.
+      </p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3 text-sm font-semibold">
+        <a href="{{ url_for('marketplace') }}" class="px-5 py-2.5 rounded-xl bg-ink text-paper hover:bg-lagoon transition-colors">
+          Reset all filters
+        </a>
+      </div>
+    {% else %}
+      <h2 class="font-display font-bold text-2xl text-ink">New listings are on the way</h2>
+      <p class="mt-2.5 text-sm text-ink/70 max-w-md mx-auto leading-relaxed">
+        Every product on NEYZAJ GLOBAL is reviewed before going live. Have a digital product or physical item ready to sell? Open your store and list it today.
+      </p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3 text-sm font-semibold">
+        <a href="{{ url_for('register', role='seller') }}" class="px-6 py-3 rounded-xl bg-marigold text-ink hover:brightness-95 transition">
+          Start selling
+        </a>
+        <a href="{{ url_for('index') }}" class="px-5 py-3 rounded-xl bg-paper border border-mist text-ink hover:border-ink/30 transition">
+          Back to home
+        </a>
+      </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

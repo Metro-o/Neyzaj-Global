@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Down for maintenance | NEYZAJ GLOBAL</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-icon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      background: #F7F8FA;
+      color: #0B2A4A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card { max-width: 420px; text-align: center; }
+    img { width: 56px; height: 56px; border-radius: 14px; margin-bottom: 20px; }
+    h1 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 800; font-size: 1.6rem; margin: 0 0 10px; letter-spacing: -0.02em; }
+    p { color: rgba(11,42,74,0.7); line-height: 1.6; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="{{ url_for('static', filename='img/logo-icon.png') }}" alt="">
+    <h1>We'll be right back</h1>
+    <p>NEYZAJ GLOBAL is undergoing scheduled maintenance. Please check back shortly.</p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+  <nav aria-label="Breadcrumb" class="mb-6 flex items-center gap-2 text-xs text-ink/60">
+    <a href="{{ url_for('index') }}" class="hover:text-ink transition-colors">Home</a>
+    <span>/</span>
+    <span class="text-ink font-semibold">Privacy</span>
+  </nav>
+
+  <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-ink mb-1">Privacy Policy</h1>
+  <p class="text-xs text-ink/50 mb-6">Last updated: December 2026</p>
+
+  <div role="note" class="mb-8 rounded-xl border border-marigold/40 bg-marigold/10 text-ink px-4 py-3 text-sm leading-relaxed">
+    This document reflects how NEYZAJ GLOBAL currently handles data. It is provided as a working draft and has not
+    been reviewed by a lawyer - please have it reviewed before relying on it for legal or regulatory compliance.
+  </div>
+
+  <div class="space-y-7 text-sm text-ink/80 leading-relaxed">
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">1. Information we collect</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li><strong>Account details:</strong> name, email, password (stored as a one-way hash, never in plain text), and your chosen role (buyer or seller).</li>
+        <li><strong>Seller/business details:</strong> for sellers, business name, registration/tax ID, country, and any document submitted for business verification (KYB).</li>
+        <li><strong>Order details:</strong> items purchased, shipping address (for physical items), and order status.</li>
+        <li><strong>Session &amp; security data:</strong> login timestamps, IP address, browser/device info, and failed-login counts, used to keep accounts secure and let you review and revoke your own active sessions.</li>
+        <li><strong>Content you upload:</strong> product cover images and digital deliverables you choose to list, and any document submitted for business verification.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">2. How we use it</h2>
+      <p>We use this information to operate the marketplace: processing orders, verifying sellers before payout,
+        securing accounts, sending account-related emails (password resets, order and verification updates), and
+        enforcing these terms against fraud or abuse.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">3. Who we share it with</h2>
+      <p>We don't sell your data. We share the minimum necessary with the services that run the platform:</p>
+      <ul class="list-disc pl-5 space-y-1.5 mt-1.5">
+        <li><strong>Firebase / Google Cloud (Firestore)</strong> - stores account, order, and listing data.</li>
+        <li><strong>Cloudinary</strong> - hosts publicly-displayed product cover images.</li>
+        <li><strong>Resend</strong> - sends account emails (password resets, contact form messages) on our behalf.</li>
+        <li><strong>Upstash (Redis)</strong> - optionally used to coordinate rate limits across the platform; it does not store your personal data.</li>
+      </ul>
+      <p class="mt-1.5">Private deliverables and KYB documents are stored outside of these services and are only
+        accessible to you and to admins reviewing your submission.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">4. Cookies</h2>
+      <p>We use a session cookie to keep you signed in, and (for admins) a separate signed cookie scoped to
+        <code class="text-xs bg-paper px-1 py-0.5 rounded">/admin</code>. Both are required for the site to function
+        and aren't used for advertising or cross-site tracking.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">5. Your choices</h2>
+      <ul class="list-disc pl-5 space-y-1.5">
+        <li>You can update your name and password, and review or revoke your own active sessions, from your account settings.</li>
+        <li>You can request a copy or deletion of your data by contacting us below.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">6. Data retention</h2>
+      <p>We keep account and order data for as long as your account is active, and as needed to meet legal, tax,
+        and dispute-resolution obligations after that.</p>
+    </section>
+
+    <section>
+      <h2 class="font-display font-bold text-lg text-ink mb-2">7. Contact</h2>
+      <p>Questions about this policy or your data? <a href="{{ url_for('contact') }}" class="text-lagoon hover:underline">Contact us</a>{% if support_email %} or email <a href="mailto:{{ support_email }}" class="text-lagoon hover:underline">{{ support_email }}</a>{% endif %}.</p>
+    </section>
+  </div>
+</section>
+{% endblock %}

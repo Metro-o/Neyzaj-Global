@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title or "Account | NEYZAJ GLOBAL" }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script nonce="{{ csp_nonce() }}">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: "#0F172A",
+            paper: "#F8FAFC",
+            marigold: "#F59E0B",
+            lagoon: "#0EA5E9",
+            mist: "#E2E8F0",
+            coral: "#F43F5E"
+          },
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"],
+            display: ["Plus Jakarta Sans", "Inter", "system-ui", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast { animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+    @media (prefers-reduced-motion: reduce) {
+      .toast { animation: none; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-paper text-ink font-sans antialiased flex items-center justify-center p-2 sm:p-4">
+
+{% set next_url = request.args.get('next', '') %}
+{% set initial_mode = mode|default(request.args.get('mode', 'login')) %}
+{% if request.endpoint == 'register' or request.args.get('role') == 'seller' %}
+  {% set initial_mode = 'register' %}
+{% endif %}
+{% set selected_role = request.form.get('role') or request.args.get('role', 'buyer') %}
+{% if selected_role not in ['buyer', 'seller'] %}{% set selected_role = 'buyer' %}{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div id="toastStack" class="fixed top-4 right-4 sm:right-6 z-50 flex flex-col gap-2.5 w-[calc(100%-2rem)] max-w-sm">
+    {% for category, message in messages %}
+    <div class="toast flex items-start gap-3 rounded-xl border {{ 'border-lagoon/30' if category == 'success' else 'border-coral/30' }} bg-white shadow-[0_18px_45px_-15px_rgba(15,23,42,0.12)] px-4 py-3 text-sm" role="status">
+      <span class="shrink-0 mt-0.5 grid place-items-center w-6 h-6 rounded-full {{ 'bg-lagoon/15 text-lagoon' if category == 'success' else 'bg-coral/15 text-coral' }}">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          {% if category == 'success' %}<path d="M5 12l4.5 4.5L19 7"/>{% else %}<path d="M12 8v5M12 16.5h.01"/>{% endif %}
+        </svg>
+      </span>
+      <span class="flex-1 font-semibold text-ink pt-0.5">{{ message }}</span>
+      <button type="button" class="toast-close shrink-0 text-ink/40 hover:text-ink transition-colors" aria-label="Dismiss notification">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main class="w-full max-w-4xl mx-auto">
+  <div class="rounded-2xl sm:rounded-3xl bg-white border border-mist shadow-[0_18px_45px_-15px_rgba(15,23,42,0.12)] overflow-hidden grid grid-cols-12 min-h-[460px] sm:min-h-[480px]">
+
+    <!-- LEFT PANEL: Split Left on Both Mobile & Desktop -->
+    <div class="col-span-5 relative p-3.5 sm:p-8 flex flex-col justify-between text-paper overflow-hidden bg-ink">
+      <img
+        src="/images/01.jpg"
+        alt=""
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 w-full h-full object-cover"
+      >
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-ink/60"></div>
+
+      <!-- Top Bar -->
+      <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <a href="{{ url_for('index') }}" class="inline-flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <img src="{{ url_for('static', filename='img/logo-icon.png') }}" alt="" class="w-6 h-6 sm:w-7 sm:h-7 shrink-0 rounded-lg object-cover" aria-hidden="true">
+          <span class="font-display font-extrabold text-[11px] sm:text-sm tracking-tight text-paper truncate">
+            NEYZAJ GLOBAL
+          </span>
+        </a>
+
+        <a href="{{ url_for('marketplace') }}" class="inline-flex items-center justify-center gap-1 px-2 py-1 sm:px-2.5 rounded-full bg-white/10 hover:bg-white/15 text-[10px] sm:text-[11px] font-medium text-paper/90 transition w-fit">
+          <span aria-hidden="true">&larr;</span>
+          <span>Website</span>
+        </a>
+      </div>
+
+      <!-- Bottom Value Copy -->
+      <div class="relative z-10 mt-6 sm:mt-0">
+        <h2 id="leftHeadline" class="font-display font-extrabold text-sm sm:text-[1.65rem] text-paper leading-tight sm:leading-snug">
+          {% if initial_mode == 'register' %}
+            Buy &amp; Sell Smart. Keep 85%.
+          {% else %}
+            Digital &amp; Physical in One Account.
+          {% endif %}
+        </h2>
+
+        <p id="leftSubtext" class="mt-2 text-[10px] sm:text-xs text-paper/70 leading-normal sm:leading-relaxed">
+          {% if initial_mode == 'register' %}
+            Instant digital downloads, tracked shipping, and 85% earnings for sellers.
+          {% else %}
+            Sign in to access your downloads, track orders, and continue checkout.
+          {% endif %}
+        </p>
+
+        <div class="mt-4 sm:mt-5 flex items-center gap-1.5" aria-hidden="true">
+          <button type="button" data-switch="login" id="barLogin" class="h-1 rounded-full transition-all duration-300 {{ 'w-2.5 sm:w-3 bg-white/35 hover:bg-white/55' if initial_mode == 'register' else 'w-5 sm:w-7 bg-paper' }}"></button>
+          <button type="button" data-switch="register" id="barRegister" class="h-1 rounded-full transition-all duration-300 {{ 'w-5 sm:w-7 bg-paper' if initial_mode == 'register' else 'w-2.5 sm:w-3 bg-white/35 hover:bg-white/55' }}"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: Split Right on Both Mobile & Desktop -->
+    <div class="col-span-7 bg-white flex flex-col justify-center p-3.5 sm:p-8 min-w-0">
+      <div class="w-full max-w-[340px] mx-auto">
+
+        {% if session.user_email %}
+        <div class="mb-3 rounded-xl border border-mist bg-paper/60 text-ink/60 px-3 py-2 text-[11px] sm:text-xs font-semibold text-center">
+          Signed in as <span class="text-ink font-bold">{{ session.user_name or session.user_email }}</span>. Submitting below will switch accounts.
+        </div>
+        {% endif %}
+
+        <!-- Switcher -->
+        <div class="flex justify-end mb-3 sm:mb-4">
+          <div role="tablist" aria-label="Authentication mode" class="relative inline-grid grid-cols-2 rounded-full bg-paper border border-mist p-0.5">
+            <div
+              id="tabIndicator"
+              aria-hidden="true"
+              class="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-ink transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style="transform: {{ 'translateX(100%)' if initial_mode == 'register' else 'translateX(0%)' }};"
+            ></div>
+
+            <button
+              type="button"
+              role="tab"
+              id="tabLogin"
+              aria-selected="{{ 'false' if initial_mode == 'register' else 'true' }}"
+              aria-controls="panelLogin"
+              data-switch="login"
+              class="relative z-10 px-2.5 sm:px-3.5 py-1 text-[10px] sm:text-[11px] font-bold transition-colors duration-300 {{ 'text-ink/65 hover:text-ink' if initial_mode == 'register' else 'text-paper' }}"
+            >
+              Log in
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              id="tabRegister"
+              aria-selected="{{ 'true' if initial_mode == 'register' else 'false' }}"
+              aria-controls="panelRegister"
+              data-switch="register"
+              class="relative z-10 px-2.5 sm:px-3.5 py-1 text-[10px] sm:text-[11px] font-bold transition-colors duration-300 {{ 'text-paper' if initial_mode == 'register' else 'text-ink/65 hover:text-ink' }}"
+            >
+              Sign up
+            </button>
+          </div>
+        </div>
+
+        {% if error %}
+        <div role="alert" class="mb-3 rounded-xl border border-coral/40 bg-coral/10 px-3 py-2 text-[11px] sm:text-xs font-semibold text-ink">
+          {{ error }}
+        </div>
+        {% endif %}
+
+        <!-- Sliding Viewport -->
+        <div id="authViewport" class="overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+          <div
+            id="authSliderTrack"
+            class="flex w-[200%] items-start transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style="transform: {{ 'translateX(-50%)' if initial_mode == 'register' else 'translateX(0%)' }};"
+          >
+
+            <!-- SLIDE 1: LOGIN -->
+            <div id="panelLogin" role="tabpanel" aria-labelledby="tabLogin" class="w-1/2 pr-1">
+              <div class="mb-3 sm:mb-4">
+                <h1 class="font-display font-extrabold text-lg sm:text-2xl text-ink tracking-tight">
+                  Welcome Back!
+                </h1>
+                <p class="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-ink/60">
+                  {% if next_url == '/checkout' or 'checkout' in next_url %}
+                    Sign in to continue to checkout.
+                  {% else %}
+                    Sign in to your NEYZAJ GLOBAL account.
+                  {% endif %}
+                </p>
+              </div>
+
+              <div id="loginAlert" role="alert" class="hidden mb-2.5 rounded-xl border border-coral/40 bg-coral/10 px-3 py-2 text-[11px] sm:text-xs font-semibold text-ink"></div>
+
+              <form id="loginForm" action="{{ url_for('login', next=next_url if next_url else None) }}" method="post" novalidate class="space-y-2.5 sm:space-y-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if next_url %}
+                <input type="hidden" name="next" value="{{ next_url }}">
+                {% endif %}
+
+                <div>
+                  <label for="loginEmail" class="block text-[11px] sm:text-xs font-semibold text-ink/85 mb-1">
+                    Email
+                  </label>
+                  <input
+                    id="loginEmail"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    required
+                    value="{{ request.form.get('email', '') if initial_mode == 'login' else '' }}"
+                    placeholder="Enter your email"
+                    class="w-full rounded-xl border border-mist bg-paper/40 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-ink placeholder:text-ink/35 outline-none focus:bg-white focus:border-ink transition"
+                  >
+                </div>
+
+                <div>
+                  <label for="loginPassword" class="block text-[11px] sm:text-xs font-semibold text-ink/85 mb-1">
+                    Password
+                  </label>
+                  <div class="relative">
+                    <input
+                      id="loginPassword"
+                      name="password"
+                      type="password"
+                      autocomplete="current-password"
+                      required
+                      placeholder="Enter your password"
+                      class="w-full rounded-xl border border-mist bg-paper/40 px-2.5 sm:px-3.5 py-1.5 sm:py-2 pr-8 sm:pr-9 text-xs sm:text-sm text-ink placeholder:text-ink/35 outline-none focus:bg-white focus:border-ink transition"
+                    >
+                    <button
+                      type="button"
+                      aria-label="Toggle password visibility"
+                      onclick="var p=document.getElementById('loginPassword');p.type=p.type==='password'?'text':'password';"
+                      class="absolute right-2 sm:right-2.5 top-1/2 -translate-y-1/2 text-ink/40 hover:text-ink transition-colors"
+                    >
+                      <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5S21.75 12 21.75 12s-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] sm:text-[11px]">
+                  <label class="inline-flex items-center gap-1.5 text-ink/65 cursor-pointer select-none">
+                    <input type="checkbox" name="remember" class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded border-mist text-ink">
+                    <span>Remember Me</span>
+                  </label>
+                  <a href="{{ url_for('forgot_password') }}" class="text-ink/55 hover:text-ink transition-colors">
+                    Forgot Password?
+                  </a>
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full mt-1 py-2 sm:py-2.5 px-4 sm:px-5 rounded-full bg-ink text-paper text-xs sm:text-sm font-semibold hover:bg-lagoon transition-colors cursor-pointer"
+                >
+                  Login
+                </button>
+              </form>
+
+              <div class="mt-3.5 sm:mt-4 text-center text-[11px] sm:text-xs text-ink/65">
+                Don't have an account?
+                <button type="button" data-switch="register" class="font-bold text-ink hover:text-lagoon transition-colors cursor-pointer">
+                  Sign up here
+                </button>
+              </div>
+            </div>
+
+            <!-- SLIDE 2: REGISTER -->
+            <div id="panelRegister" role="tabpanel" aria-labelledby="tabRegister" class="w-1/2 pl-1">
+              <div class="mb-2.5 sm:mb-3">
+                <h1 class="font-display font-extrabold text-lg sm:text-2xl text-ink tracking-tight">
+                  Create Account
+                </h1>
+                <p class="mt-0.5 text-[11px] sm:text-xs text-ink/60">
+                  Buy products or sell and keep 85% earnings.
+                </p>
+              </div>
+
+              <div id="regAlert" role="alert" class="hidden mb-2.5 rounded-xl border border-coral/40 bg-coral/10 px-3 py-2 text-[11px] sm:text-xs font-semibold text-ink"></div>
+
+              <form id="registerForm" action="{{ url_for('register', next=next_url if next_url else None) }}" method="post" novalidate class="space-y-2 sm:space-y-2.5">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if next_url %}
+                <input type="hidden" name="next" value="{{ next_url }}">
+                {% endif %}
+
+                <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
+                  <label class="cursor-pointer">
+                    <input type="radio" id="roleBuyer" name="role" value="buyer" class="peer sr-only" {{ 'checked' if selected_role == 'buyer' else '' }}>
+                    <div class="rounded-lg border border-mist bg-paper/40 px-2 py-1.5 text-center transition peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper">
+                      <span class="block text-[10px] sm:text-xs font-bold">Buyer</span>
+                    </div>
+                  </label>
+                  <label class="cursor-pointer">
+                    <input type="radio" id="roleSeller" name="role" value="seller" class="peer sr-only" {{ 'checked' if selected_role == 'seller' else '' }}>
+                    <div class="rounded-lg border border-mist bg-paper/40 px-2 py-1.5 text-center transition peer-checked:border-lagoon peer-checked:bg-lagoon peer-checked:text-paper">
+                      <span class="block text-[10px] sm:text-xs font-bold">Seller (85%)</span>
+                    </div>
+                  </label>
+                </div>
+
+                <div id="sellerCurrencyField" class="{{ '' if selected_role == 'seller' else 'hidden' }}">
+                  <label for="regCurrency" class="block text-[10px] sm:text-[11px] font-semibold text-ink/85 mb-1">
+                    Store Currency
+                  </label>
+                  <select
+                    id="regCurrency"
+                    name="currency"
+                    class="w-full rounded-xl border border-mist bg-paper/40 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-ink outline-none focus:bg-white focus:border-ink transition"
+                  >
+                    {% for code, info in currencies.items() %}
+                    <option value="{{ code }}" {{ 'selected' if code == 'USD' else '' }}>{{ info.label }}</option>
+                    {% endfor %}
+                  </select>
+                  <p class="mt-1 text-[10px] text-ink/50">Your listings will be priced in this currency.</p>
+                </div>
+
+                <div>
+                  <label for="regName" class="block text-[10px] sm:text-[11px] font-semibold text-ink/85 mb-1">
+                    Name or Store Name
+                  </label>
+                  <input
+                    id="regName"
+                    name="name"
+                    type="text"
+                    autocomplete="name"
+                    required
+                    value="{{ request.form.get('name', '') }}"
+                    placeholder="Your name or store"
+                    class="w-full rounded-xl border border-mist bg-paper/40 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-ink placeholder:text-ink/35 outline-none focus:bg-white focus:border-ink transition"
+                  >
+                </div>
+
+                <div>
+                  <label for="regEmail" class="block text-[10px] sm:text-[11px] font-semibold text-ink/85 mb-1">
+                    Email
+                  </label>
+                  <input
+                    id="regEmail"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    required
+                    value="{{ request.form.get('email', '') if initial_mode == 'register' else '' }}"
+                    placeholder="Input your email"
+                    class="w-full rounded-xl border border-mist bg-paper/40 px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm text-ink placeholder:text-ink/35 outline-none focus:bg-white focus:border-ink transition"
+                  >
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label for="regPassword" class="block text-[10px] sm:text-[11px] font-semibold text-ink/85 mb-1">
+                      Password
+                    </label>
+                    <div class="relative">
+                      <input
+                        id="regPassword"
+                        name="password"
+                        type="password"
+                        autocomplete="new-password"
+                        required
+                        placeholder="Min. 8 chars"
+                        class="w-full rounded-xl border border-mist bg-paper/40 px-2.5 sm:px-3 py-1.5 sm:py-2 pr-7 sm:pr-8 text-xs sm:text-sm text-ink placeholder:text-ink/35 outline-none focus:bg-white focus:border-ink transition"
+                      >
+                      <button
+                        type="button"
+                        aria-label="Toggle password visibility"
+                        onclick="var p=document.getElementById('regPassword');p.type=p.type==='password'?'text':'password';"
+                        class="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 text-ink/40 hover:text-ink transition-colors"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5S21.75 12 21.75 12s-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/>
+                          <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="regConfirm" class="block text-[10px] sm:text-[11px] font-semibold text-ink/85 mb-1">
+                      Confirm
+                    </label>
+                    <div class="relative">
+                      <input
+                        id="regConfirm"
+                        name="confirm_password"
+                        type="password"
+                        autocomplete="new-password"
+                        required
+                        placeholder="Repeat"
+                        class="w-full rounded-xl border border-mist bg-paper/40 px-2.5 sm:px-3 py-1.5 sm:py-2 pr-7 sm:pr-8 text-xs sm:text-sm text-ink placeholder:text-ink/35 outline-none focus:bg-white focus:border-ink transition"
+                      >
+                      <button
+                        type="button"
+                        aria-label="Toggle password visibility"
+                        onclick="var p=document.getElementById('regConfirm');p.type=p.type==='password'?'text':'password';"
+                        class="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 text-ink/40 hover:text-ink transition-colors"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.75-7.5 9.75-7.5S21.75 12 21.75 12s-3.75 7.5-9.75 7.5S2.25 12 2.25 12z"/>
+                          <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full mt-1 py-2 sm:py-2.5 px-4 sm:px-5 rounded-full bg-ink text-paper text-xs sm:text-sm font-semibold hover:bg-lagoon transition-colors cursor-pointer"
+                >
+                  Create Account
+                </button>
+              </form>
+
+              <div class="mt-3 sm:mt-3.5 text-center text-[11px] sm:text-xs text-ink/65">
+                Already have an account?
+                <button type="button" data-switch="login" class="font-bold text-ink hover:text-lagoon transition-colors cursor-pointer">
+                  Log in here
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var toastStack = document.getElementById('toastStack');
+  if (toastStack) {
+    var dismissToast = function (el) {
+      el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-8px)';
+      setTimeout(function () { el.remove(); }, 250);
+    };
+    Array.prototype.slice.call(toastStack.querySelectorAll('.toast')).forEach(function (t) {
+      var closeBtn = t.querySelector('.toast-close');
+      if (closeBtn) closeBtn.addEventListener('click', function () { dismissToast(t); });
+      setTimeout(function () { dismissToast(t); }, 5000);
+    });
+  }
+})();
+
+(function () {
+  var currentMode = "{{ initial_mode }}";
+  var track = document.getElementById('authSliderTrack');
+  var viewport = document.getElementById('authViewport');
+  var indicator = document.getElementById('tabIndicator');
+  var tabLogin = document.getElementById('tabLogin');
+  var tabRegister = document.getElementById('tabRegister');
+  var panelLogin = document.getElementById('panelLogin');
+  var panelRegister = document.getElementById('panelRegister');
+
+  var leftHeadline = document.getElementById('leftHeadline');
+  var leftSubtext = document.getElementById('leftSubtext');
+  var barLogin = document.getElementById('barLogin');
+  var barRegister = document.getElementById('barRegister');
+
+  var copyByMode = {
+    login: {
+      headline: 'Digital & Physical in One Account.',
+      subtext: 'Sign in to access your downloads, track orders, and continue checkout.'
+    },
+    register: {
+      headline: 'Buy & Sell Smart. Keep 85%.',
+      subtext: 'Instant digital downloads, tracked shipping, and 85% earnings for sellers.'
+    }
+  };
+
+  function syncHeight(mode) {
+    if (!viewport) return;
+    var activePanel = mode === 'register' ? panelRegister : panelLogin;
+    if (activePanel) {
+      viewport.style.height = activePanel.offsetHeight + 'px';
+    }
+  }
+
+  function setMode(mode) {
+    if (mode !== 'login' && mode !== 'register') return;
+    currentMode = mode;
+    var isReg = mode === 'register';
+
+    if (track) track.style.transform = isReg ? 'translateX(-50%)' : 'translateX(0%)';
+    if (indicator) indicator.style.transform = isReg ? 'translateX(100%)' : 'translateX(0%)';
+
+    if (tabLogin && tabRegister) {
+      tabLogin.setAttribute('aria-selected', String(!isReg));
+      tabRegister.setAttribute('aria-selected', String(isReg));
+
+      tabLogin.classList.toggle('text-paper', !isReg);
+      tabLogin.classList.toggle('text-ink/65', isReg);
+
+      tabRegister.classList.toggle('text-paper', isReg);
+      tabRegister.classList.toggle('text-ink/65', !isReg);
+    }
+
+    if (panelLogin && panelRegister) {
+      panelLogin.setAttribute('aria-hidden', String(isReg));
+      panelRegister.setAttribute('aria-hidden', String(!isReg));
+    }
+
+    if (barLogin && barRegister) {
+      barLogin.className = 'h-1 rounded-full transition-all duration-300 ' + (!isReg ? 'w-5 sm:w-7 bg-paper' : 'w-2.5 sm:w-3 bg-white/35 hover:bg-white/55');
+      barRegister.className = 'h-1 rounded-full transition-all duration-300 ' + (isReg ? 'w-5 sm:w-7 bg-paper' : 'w-2.5 sm:w-3 bg-white/35 hover:bg-white/55');
+    }
+
+    var info = copyByMode[mode];
+    if (info) {
+      if (leftHeadline) leftHeadline.textContent = info.headline;
+      if (leftSubtext) leftSubtext.textContent = info.subtext;
+    }
+
+    syncHeight(mode);
+  }
+
+  document.querySelectorAll('[data-switch]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setMode(btn.getAttribute('data-switch'));
+    });
+  });
+
+  window.addEventListener('resize', function () {
+    syncHeight(currentMode);
+  });
+
+  setMode(currentMode);
+
+  var roleBuyer = document.getElementById('roleBuyer');
+  var roleSeller = document.getElementById('roleSeller');
+  var currencyField = document.getElementById('sellerCurrencyField');
+  if (roleBuyer && roleSeller && currencyField) {
+    var syncCurrencyField = function () {
+      currencyField.classList.toggle('hidden', !roleSeller.checked);
+      syncHeight('register');
+    };
+    roleBuyer.addEventListener('change', syncCurrencyField);
+    roleSeller.addEventListener('change', syncCurrencyField);
+  }
+
+  var loginForm = document.getElementById('loginForm');
+  var loginAlert = document.getElementById('loginAlert');
+  if (loginForm && loginAlert) {
+    loginForm.addEventListener('submit', function (e) {
+      loginAlert.classList.add('hidden');
+      var email = (loginForm.elements.email.value || '').trim();
+      var password = loginForm.elements.password.value || '';
+
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        e.preventDefault();
+        loginAlert.textContent = 'Please enter a valid email address.';
+        loginAlert.classList.remove('hidden');
+        syncHeight('login');
+        loginForm.elements.email.focus();
+        return;
+      }
+      if (!password) {
+        e.preventDefault();
+        loginAlert.textContent = 'Please enter your password.';
+        loginAlert.classList.remove('hidden');
+        syncHeight('login');
+        loginForm.elements.password.focus();
+      }
+    });
+  }
+
+  var regForm = document.getElementById('registerForm');
+  var regAlert = document.getElementById('regAlert');
+  if (regForm && regAlert) {
+    regForm.addEventListener('submit', function (e) {
+      regAlert.classList.add('hidden');
+      var name = (regForm.elements.name.value || '').trim();
+      var email = (regForm.elements.email.value || '').trim();
+      var password = regForm.elements.password.value || '';
+      var confirm = regForm.elements.confirm_password.value || '';
+
+      if (name.length < 2) {
+        e.preventDefault();
+        regAlert.textContent = 'Please enter your name or store name.';
+        regAlert.classList.remove('hidden');
+        syncHeight('register');
+        regForm.elements.name.focus();
+        return;
+      }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        e.preventDefault();
+        regAlert.textContent = 'Please enter a valid email address.';
+        regAlert.classList.remove('hidden');
+        syncHeight('register');
+        regForm.elements.email.focus();
+        return;
+      }
+      if (password.length < 8) {
+        e.preventDefault();
+        regAlert.textContent = 'Password must be at least 8 characters long.';
+        regAlert.classList.remove('hidden');
+        syncHeight('register');
+        regForm.elements.password.focus();
+        return;
+      }
+      if (password !== confirm) {
+        e.preventDefault();
+        regAlert.textContent = 'Passwords do not match.';
+        regAlert.classList.remove('hidden');
+        syncHeight('register');
+        regForm.elements.confirm_password.focus();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

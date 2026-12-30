@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% set page_title = page_title|default("NEYZAJ GLOBAL | Create. Sell. Earn. Anywhere.") %}
+  {% set meta_desc = meta_desc|default("NEYZAJ GLOBAL is a hybrid marketplace for digital and physical products—offering instant downloads for digital goods and tracked delivery for physical items.") %}
+  {% set canonical = request.url_root.rstrip('/') ~ request.path %}
+  {% set og_image = url_for('static', filename='img/og-image.png', _external=True) %}
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ meta_desc }}">
+  <meta name="theme-color" content="#0B2A4A">
+  <link rel="canonical" href="{{ canonical }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-icon.png') }}">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NEYZAJ GLOBAL">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ meta_desc }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:image" content="{{ og_image }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ meta_desc }}">
+  <meta name="twitter:image" content="{{ og_image }}">
+
+  {% set ld = {"@context": "https://schema.org", "@graph": [
+    {"@type": "Organization", "name": "NEYZAJ GLOBAL", "url": request.url_root, "logo": url_for('static', filename='img/logo-icon.png', _external=True)},
+    {"@type": "WebSite", "name": "NEYZAJ GLOBAL", "url": request.url_root, "potentialAction": {"@type": "SearchAction", "target": url_for('marketplace', _external=True) ~ "?q={search_term_string}", "query-input": "required name=search_term_string"}}
+  ]} %}
+  <script type="application/ld+json" nonce="{{ csp_nonce() }}">{{ ld|tojson }}</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script nonce="{{ csp_nonce() }}">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#0B2A4A',
+            paper: '#F7F8FA',
+            marigold: '#F2A71B',
+            lagoon: '#0E7C86',
+            mist: '#E4EAF0',
+            coral: '#E4572E'
+          },
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+            body: ['"Instrument Sans"', 'system-ui', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 10px 30px -12px rgba(11, 42, 74, 0.10)',
+            card: '0 18px 36px -16px rgba(11, 42, 74, 0.16)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      background-image: radial-gradient(circle at 85% 5%, rgba(14, 124, 134, 0.07), transparent 36%),
+                        radial-gradient(circle at 12% 18%, rgba(242, 167, 27, 0.08), transparent 32%);
+    }
+    .font-display { letter-spacing: -0.025em; }
+    :focus-visible { outline: 3px solid #F2A71B; outline-offset: 3px; border-radius: 8px; }
+    .cover { aspect-ratio: 4 / 5; }
+
+    /* Hero stacked preview cards */
+    .stack-cover {
+      cursor: pointer;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      animation: card-float 5s ease-in-out infinite;
+    }
+    .stack-cover:nth-child(1) { transform: rotate(-6deg); animation-delay: 0s; }
+    .stack-cover:nth-child(2) { transform: rotate(5deg); animation-delay: -1.6s; }
+    .stack-cover:nth-child(3) { transform: rotate(-2deg); animation-delay: -3.2s; }
+
+    .stack-cover:hover {
+      animation-play-state: paused;
+      transform: translateY(-10px) rotate(0deg) scale(1.04);
+      z-index: 30;
+      box-shadow: 0 24px 40px -12px rgba(11, 42, 74, 0.28);
+    }
+
+    @keyframes card-float {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -7px; }
+    }
+
+    /* Interactive hover cards */
+    .lift-card {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.28s ease;
+    }
+    .lift-card:hover {
+      transform: translateY(-5px);
+      border-color: #0E7C86;
+      box-shadow: 0 18px 32px -14px rgba(11, 42, 74, 0.16);
+    }
+
+    .icon-badge {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, color 0.25s ease;
+    }
+    .lift-card:hover .icon-badge {
+      transform: scale(1.06);
+      background-color: #0E7C86;
+      color: #F7F8FA;
+    }
+
+    .js-reveal .trust-card:not(.is-visible) {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .stack-cover, .lift-card, .icon-badge { animation: none !important; transition: none !important; }
+      .js-reveal .trust-card:not(.is-visible) { opacity: 1; transform: none; }
+    }
+
+    #backToTop {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+    }
+    #backToTop.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #backToTop { transition: opacity 0.15s ease, visibility 0.15s; }
+    }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast { animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+    @media (prefers-reduced-motion: reduce) {
+      .toast { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink antialiased selection:bg-marigold/30 selection:text-ink">
+
+  <!-- Logo and icon sprite -->
+  <svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5.4 8.4 5 6 5H4v13h2c2.4 0 4.5.4 6 1.5 1.5-1.1 3.6-1.5 6-1.5h2V5h-2c-2.4 0-4.5.4-6 1.5z"/><path d="M12 6.5v13"/></symbol>
+    <symbol id="i-template" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9.5 9.5V20"/></symbol>
+    <symbol id="i-course" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/><path d="M8 20h8"/></symbol>
+    <symbol id="i-planner" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></symbol>
+    <symbol id="i-design" viewBox="0 0 24 24"><path d="M4 20l1.5-5L16 4.5a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L9 18.5z"/><path d="M14 7l3 3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19h16"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 12.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="20" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 11l16-7-7 16-2.5-6.5z"/></symbol>
+
+    <!-- Flag icons (language switcher) -->
+    <symbol id="flag-gb" viewBox="0 0 20 14">
+      <rect width="20" height="14" fill="#00247d"/>
+      <path d="M0 0L20 14M20 0L0 14" stroke="#fff" stroke-width="3"/>
+      <path d="M0 0L20 14M20 0L0 14" stroke="#cf142b" stroke-width="1.2"/>
+      <path d="M10 0V14M0 7H20" stroke="#fff" stroke-width="4.6"/>
+      <path d="M10 0V14M0 7H20" stroke="#cf142b" stroke-width="2.6"/>
+    </symbol>
+    <symbol id="flag-tz" viewBox="0 0 20 14">
+      <polygon points="0,0 20,0 0,14" fill="#1EB53A"/>
+      <polygon points="20,0 20,14 0,14" fill="#00A3DD"/>
+      <line x1="0" y1="14" x2="20" y2="0" stroke="#FCD116" stroke-width="2.6"/>
+      <line x1="0" y1="14" x2="20" y2="0" stroke="#000000" stroke-width="1.3"/>
+    </symbol>
+    <symbol id="flag-fr" viewBox="0 0 20 14">
+      <rect width="20" height="14" fill="#fff"/>
+      <rect width="6.67" height="14" fill="#0055A4"/>
+      <rect x="13.33" width="6.67" height="14" fill="#EF4135"/>
+    </symbol>
+    <symbol id="flag-pt" viewBox="0 0 20 14">
+      <rect width="8" height="14" fill="#006600"/>
+      <rect x="8" width="12" height="14" fill="#FF0000"/>
+      <circle cx="8" cy="7" r="2.5" fill="#FFCC00" stroke="#000" stroke-width="0.3"/>
+    </symbol>
+    <symbol id="flag-sa" viewBox="0 0 20 14">
+      <rect width="20" height="14" fill="#006C35"/>
+      <path d="M3 5.3c1-1.1 2.3-1.1 3.3 0c1-1.1 2.3-1.1 3.3 0c1-1.1 2.3-1.1 3.3 0c1-1.1 2.1-1 2.8-.2" stroke="#fff" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+      <path d="M3 9.6h11l2.3-1-2.3-1H3z" fill="#fff"/>
+      <rect x="2.2" y="9.1" width="1" height="2" fill="#fff"/>
+    </symbol>
+    <!-- Cover motifs -->
+    <symbol id="ill-book" viewBox="0 0 120 80">
+      <path d="M60 16C46 9 28 9 12 14v52c16-5 34-5 48 2z" fill="currentColor" fill-opacity=".16"/>
+      <path d="M60 16C74 9 92 9 108 14v52c-16-5-34-5-48 2z" fill="currentColor" fill-opacity=".28"/>
+      <path d="M60 16v52M24 26h22M24 37h22M24 48h15M74 26h22M74 37h22M74 48h15" stroke-opacity=".75"/>
+    </symbol>
+    <symbol id="ill-planner" viewBox="0 0 120 80">
+      <rect x="18" y="10" width="84" height="62" rx="9" fill="currentColor" fill-opacity=".14"/>
+      <path d="M18 27h84M40 5v11M80 5v11"/>
+      <rect x="30" y="36" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".35" stroke="none"/>
+      <rect x="52.5" y="36" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".55" stroke="none"/>
+      <rect x="75" y="36" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".35" stroke="none"/>
+      <rect x="30" y="52" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".35" stroke="none"/>
+      <rect x="52.5" y="52" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".35" stroke="none"/>
+      <rect x="75" y="52" width="15" height="10" rx="2.5" fill="currentColor" fill-opacity=".55" stroke="none"/>
+    </symbol>
+    <symbol id="ill-template" viewBox="0 0 120 80">
+      <rect x="12" y="8" width="96" height="64" rx="9" fill="currentColor" fill-opacity=".14"/>
+      <path d="M12 22h96"/>
+      <rect x="20" y="30" width="24" height="34" rx="4" fill="currentColor" fill-opacity=".35" stroke="none"/>
+      <rect x="51" y="30" width="49" height="15" rx="4" fill="currentColor" fill-opacity=".6" stroke="none"/>
+      <rect x="51" y="50" width="22" height="14" rx="4" fill="currentColor" fill-opacity=".35" stroke="none"/>
+      <rect x="78" y="50" width="22" height="14" rx="4" fill="currentColor" fill-opacity=".35" stroke="none"/>
+    </symbol>
+    <symbol id="ill-course" viewBox="0 0 120 80">
+      <rect x="14" y="8" width="92" height="50" rx="9" fill="currentColor" fill-opacity=".14"/>
+      <circle cx="60" cy="33" r="14" fill="currentColor" fill-opacity=".22" stroke="none"/>
+      <path d="M56 26l14 7-14 7z" fill="currentColor"/>
+      <rect x="14" y="65" width="92" height="6" rx="3" fill="currentColor" fill-opacity=".25" stroke="none"/>
+      <rect x="14" y="65" width="52" height="6" rx="3" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="ill-design" viewBox="0 0 120 80">
+      <circle cx="42" cy="44" r="21" fill="currentColor" fill-opacity=".85" stroke="none"/>
+      <rect x="62" y="14" width="38" height="38" rx="7" transform="rotate(10 81 33)" fill="currentColor" fill-opacity=".28"/>
+      <path d="M58 70l16-23 16 23z" fill="currentColor" fill-opacity=".55" stroke="none"/>
+    </symbol>
+    <symbol id="ill-file" viewBox="0 0 120 80">
+      <rect x="30" y="6" width="60" height="68" rx="7" fill="currentColor" fill-opacity=".15"/>
+      <circle cx="43" cy="24" r="4" fill="currentColor" stroke="none"/>
+      <circle cx="43" cy="40" r="4" fill="currentColor" stroke="none"/>
+      <circle cx="43" cy="56" r="4"/>
+      <path d="M53 24h25M53 40h25M53 56h18" stroke-opacity=".7"/>
+    </symbol>
+  </svg>
+
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-ink focus:text-paper focus:px-4 focus:py-2 focus:rounded-lg" data-i18n="skip">Skip to content</a>
+
+  <header class="sticky top-0 z-40 bg-paper/90 backdrop-blur-md border-b border-mist/90">
+    <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-3 sm:gap-6">
+      <a href="{{ url_for('index') }}" class="font-display font-extrabold text-lg max-[359px]:text-base sm:text-xl tracking-tight flex items-center gap-2.5 whitespace-nowrap shrink-0" aria-label="NEYZAJ GLOBAL home">
+        <img src="{{ url_for('static', filename='img/logo-icon.png') }}" alt="" class="w-8 h-8 sm:w-9 sm:h-9 shadow-sm rounded-xl object-cover" aria-hidden="true">
+        <span>NEYZAJ <span class="font-semibold text-lagoon">GLOBAL</span></span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-ink/85" aria-label="Main">
+        <a href="{{ url_for('marketplace') }}" class="hover:text-lagoon transition-colors" data-i18n="nav.marketplace">Marketplace</a>
+        <a href="{{ url_for('index') }}#categories" class="hover:text-lagoon transition-colors" data-i18n="nav.categories">Categories</a>
+        <a href="{{ url_for('index') }}#sell" class="hover:text-lagoon transition-colors" data-i18n="nav.sell">Sell on NEYZAJ</a>
+        <a href="{{ url_for('about') }}" class="hover:text-lagoon transition-colors" data-i18n="nav.about">About</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="hidden lg:flex items-center gap-2.5 text-sm font-semibold">
+          {% if session.user_email %}
+            {% if session.user_role != 'admin' %}
+            <a href="{{ url_for('my_orders') }}" class="px-3.5 py-2 rounded-lg hover:bg-mist/60 hover:text-lagoon transition-colors">My Orders</a>
+            {% endif %}
+            <div class="relative group">
+              <button type="button" class="px-3.5 py-2 rounded-lg hover:bg-mist/60 hover:text-lagoon transition-colors cursor-pointer inline-flex items-center gap-1.5" aria-haspopup="true">
+                <span>{{ session.user_name if session.user_role == 'seller' else "Hi, " ~ session.user_name }}</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="absolute right-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 transition-all duration-150 z-50">
+                <div role="menu" aria-label="Account" class="min-w-[10rem] rounded-xl border border-mist bg-white shadow-card py-1.5 text-sm font-medium">
+                  <a href="{{ url_for('account_profile') }}" role="menuitem" class="block px-3.5 py-2 hover:bg-paper transition-colors">My Profile</a>
+                  {% if session.user_role == 'seller' %}
+                  <a href="{{ url_for('seller_dashboard') }}" role="menuitem" class="block px-3.5 py-2 hover:bg-paper transition-colors">Seller Dashboard</a>
+                  {% endif %}
+                  {% if session.user_role == 'admin' %}
+                  <a href="{{ url_for('admin_dashboard') }}" role="menuitem" class="block px-3.5 py-2 hover:bg-paper transition-colors">Admin Panel</a>
+                  {% endif %}
+                  <a href="{{ url_for('logout') }}" role="menuitem" class="block px-3.5 py-2 hover:bg-paper hover:text-coral transition-colors">Log out</a>
+                </div>
+              </div>
+            </div>
+          {% else %}
+          <a href="{{ url_for('login') }}" class="px-3.5 py-2 rounded-lg hover:bg-mist/60 hover:text-lagoon transition-colors" data-i18n="auth.login">Log in</a>
+          <a href="{{ url_for('register') }}" class="px-4 py-2.5 rounded-lg bg-ink text-paper hover:bg-lagoon transition-colors shadow-sm" data-i18n="auth.signup">Create account</a>
+          {% endif %}
+        </div>
+        <div class="relative group">
+          <button type="button" id="langToggle" class="p-2 rounded-lg hover:bg-mist/60 hover:text-lagoon transition-colors cursor-pointer" aria-haspopup="true" aria-label="Change language, currently English">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M3 12h18M12 3c2.5 2.6 4 6 4 9s-1.5 6.4-4 9c-2.5-2.6-4-6-4-9s1.5-6.4 4-9z"/>
+            </svg>
+          </button>
+          <div class="absolute right-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 transition-all duration-150 z-50">
+            <div role="menu" aria-label="Language" class="min-w-[11rem] rounded-xl border border-mist bg-white shadow-card py-1.5 text-sm font-medium">
+              <button type="button" data-lang="en" role="menuitemradio" aria-checked="true" class="w-full flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-paper transition-colors">
+                <span class="flex items-center gap-2.5"><svg class="w-5 h-3.5 rounded shrink-0" viewBox="0 0 20 14" aria-hidden="true"><use href="#flag-gb"/></svg>English</span>
+                <svg class="lang-check w-4 h-4 text-lagoon transition-opacity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7"/></svg>
+              </button>
+              <button type="button" data-lang="sw" role="menuitemradio" aria-checked="false" class="w-full flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-paper transition-colors">
+                <span class="flex items-center gap-2.5"><svg class="w-5 h-3.5 rounded shrink-0" viewBox="0 0 20 14" aria-hidden="true"><use href="#flag-tz"/></svg>Kiswahili</span>
+                <svg class="lang-check w-4 h-4 text-lagoon transition-opacity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7"/></svg>
+              </button>
+              <button type="button" data-lang="fr" role="menuitemradio" aria-checked="false" class="w-full flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-paper transition-colors">
+                <span class="flex items-center gap-2.5"><svg class="w-5 h-3.5 rounded shrink-0" viewBox="0 0 20 14" aria-hidden="true"><use href="#flag-fr"/></svg>Français</span>
+                <svg class="lang-check w-4 h-4 text-lagoon transition-opacity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7"/></svg>
+              </button>
+              <button type="button" data-lang="pt" role="menuitemradio" aria-checked="false" class="w-full flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-paper transition-colors">
+                <span class="flex items-center gap-2.5"><svg class="w-5 h-3.5 rounded shrink-0" viewBox="0 0 20 14" aria-hidden="true"><use href="#flag-pt"/></svg>Português</span>
+                <svg class="lang-check w-4 h-4 text-lagoon transition-opacity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7"/></svg>
+              </button>
+              <button type="button" data-lang="ar" role="menuitemradio" aria-checked="false" class="w-full flex items-center justify-between gap-3 px-3.5 py-2 hover:bg-paper transition-colors">
+                <span class="flex items-center gap-2.5"><svg class="w-5 h-3.5 rounded shrink-0" viewBox="0 0 20 14" aria-hidden="true"><use href="#flag-sa"/></svg>العربية</span>
+                <svg class="lang-check w-4 h-4 text-lagoon transition-opacity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4.5 4.5L19 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        {% if session.user_email %}
+        <div class="relative group">
+          <button type="button" class="relative p-2 rounded-lg hover:bg-mist/60 hover:text-lagoon transition-colors cursor-pointer" aria-haspopup="true" aria-label="Notifications{{ ', ' ~ unread_notifications_count ~ ' unread' if unread_notifications_count else '' }}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-bell"/></svg>
+            <span class="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-coral text-paper text-[10px] font-bold grid place-items-center leading-none {{ '' if unread_notifications_count else 'hidden' }}" aria-hidden="true">{{ unread_notifications_count if unread_notifications_count < 100 else '99+' }}</span>
+          </button>
+          <div class="absolute right-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 transition-all duration-150 z-50">
+            <div role="menu" aria-label="Notifications" class="w-80 max-w-[90vw] rounded-xl border border-mist bg-white shadow-card py-1.5 text-sm">
+              <div class="flex items-center justify-between px-3.5 py-2 border-b border-mist">
+                <span class="font-semibold text-ink">Notifications</span>
+                {% if unread_notifications_count %}
+                <form action="{{ url_for('notifications_mark_all_read') }}" method="post" class="inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="text-xs font-semibold text-lagoon hover:underline cursor-pointer">Mark all read</button>
+                </form>
+                {% endif %}
+              </div>
+              <div class="max-h-80 overflow-y-auto">
+                {% for n in notifications %}
+                <form action="{{ url_for('notification_mark_read', notification_id=n.id) }}" method="post">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="w-full text-left px-3.5 py-2.5 hover:bg-paper transition-colors border-b border-mist/60 last:border-0 flex items-start gap-2 cursor-pointer">
+                    <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 {{ 'bg-lagoon' if not n.read else 'bg-transparent' }}" aria-hidden="true"></span>
+                    <span class="text-ink/80 leading-snug">{{ n.message }}</span>
+                  </button>
+                </form>
+                {% else %}
+                <p class="px-3.5 py-6 text-center text-ink/45 text-xs">No notifications yet.</p>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        <a id="cartLink" href="{{ url_for('cart') }}" class="relative p-2 rounded-lg hover:bg-mist/60 hover:text-lagoon transition-colors" aria-label="Cart{{ ', ' ~ cart_count ~ ' item' ~ ('s' if cart_count != 1 else '') if cart_count else '' }}">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-cart"/></svg>
+          <span id="cartBadge" class="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-coral text-paper text-[10px] font-bold grid place-items-center leading-none {{ '' if cart_count else 'hidden' }}" aria-hidden="true">{{ cart_count if cart_count < 100 else '99+' }}</span>
+        </a>
+        <button id="menuBtn" type="button" class="lg:hidden p-2 rounded-lg hover:bg-mist/60 transition-colors cursor-pointer" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobileNav" class="hidden lg:hidden border-t border-mist bg-white px-5 py-4 text-base font-medium shadow-soft" aria-label="Mobile">
+      <a href="{{ url_for('marketplace') }}" class="block py-2.5 hover:text-lagoon" data-i18n="nav.marketplace">Marketplace</a>
+      <a href="{{ url_for('index') }}#categories" class="block py-2.5 hover:text-lagoon" data-i18n="nav.categories">Categories</a>
+      <a href="{{ url_for('index') }}#sell" class="block py-2.5 hover:text-lagoon" data-i18n="nav.sell">Sell on NEYZAJ</a>
+      <a href="{{ url_for('about') }}" class="block py-2.5 hover:text-lagoon" data-i18n="nav.about">About</a>
+      {% if session.user_email and session.user_role != 'admin' %}
+      <a href="{{ url_for('my_orders') }}" class="block py-2.5 hover:text-lagoon">My Orders</a>
+      {% endif %}
+      {% if session.user_email %}
+      <a href="{{ url_for('account_profile') }}" class="block py-2.5 hover:text-lagoon">My Profile</a>
+      {% if session.user_role == 'seller' %}
+      <a href="{{ url_for('seller_dashboard') }}" class="block py-2.5 hover:text-lagoon">Seller Dashboard</a>
+      {% endif %}
+      {% if session.user_role == 'admin' %}
+      <a href="{{ url_for('admin_dashboard') }}" class="block py-2.5 hover:text-lagoon">Admin Panel</a>
+      {% endif %}
+      {% endif %}
+      <div class="flex gap-3 pt-4 mt-2 border-t border-mist">
+        {% if session.user_email %}
+          <span class="flex-1 text-center py-2.5 text-ink/70">Hi, {{ session.user_name }}</span>
+          <a href="{{ url_for('logout') }}" class="flex-1 text-center py-2.5 rounded-lg bg-ink text-paper font-semibold hover:bg-lagoon">Log out</a>
+        {% else %}
+        <a href="{{ url_for('login') }}" class="flex-1 text-center py-2.5 rounded-lg border border-mist font-semibold hover:border-ink/30" data-i18n="auth.login">Log in</a>
+        <a href="{{ url_for('register') }}" class="flex-1 text-center py-2.5 rounded-lg bg-ink text-paper font-semibold hover:bg-lagoon" data-i18n="auth.signup">Create account</a>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div id="toastStack" class="fixed top-20 right-4 sm:right-6 z-50 flex flex-col gap-2.5 w-[calc(100%-2rem)] max-w-sm" aria-live="polite">
+      {% for category, message in messages %}
+      <div class="toast flex items-start gap-3 rounded-xl border {{ 'border-lagoon/30' if category == 'success' else 'border-coral/30' }} bg-white shadow-card px-4 py-3 text-sm" role="status">
+        <span class="shrink-0 mt-0.5 grid place-items-center w-6 h-6 rounded-full {{ 'bg-lagoon/15 text-lagoon' if category == 'success' else 'bg-coral/15 text-coral' }}">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            {% if category == 'success' %}<path d="M5 12l4.5 4.5L19 7"/>{% else %}<path d="M12 8v5M12 16.5h.01"/>{% endif %}
+          </svg>
+        </span>
+        <span class="flex-1 font-semibold text-ink pt-0.5">{{ message }}</span>
+        <button type="button" class="toast-close shrink-0 text-ink/40 hover:text-ink transition-colors" aria-label="Dismiss notification">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-mist bg-white">
+    <div class="max-w-6xl mx-auto px-5 py-14 grid grid-cols-2 md:grid-cols-4 gap-10 text-sm">
+      <div class="col-span-2 md:col-span-1">
+        <p class="font-display font-extrabold text-lg flex items-center gap-2.5">
+          <img src="{{ url_for('static', filename='img/logo-icon.png') }}" alt="" class="w-8 h-8 rounded-xl object-cover" aria-hidden="true">
+          <span>NEYZAJ <span class="font-semibold text-lagoon">GLOBAL</span></span>
+        </p>
+        <p class="mt-3 text-ink/70 leading-relaxed font-medium" data-i18n="tagline">Create. Sell. Earn. Anywhere.</p>
+        <p class="mt-2 text-xs text-ink/55 leading-relaxed">Hybrid marketplace for digital downloads and physical goods.</p>
+      </div>
+      <div>
+        <h3 class="font-display font-bold mb-3.5 text-ink" data-i18n="f.market">Marketplace</h3>
+        <ul class="space-y-2.5 text-ink/70">
+          <li><a href="{{ url_for('marketplace') }}" class="hover:text-lagoon transition-colors" data-i18n="f.all">All products</a></li>
+          <li><a href="{{ url_for('index') }}#categories" class="hover:text-lagoon transition-colors" data-i18n="nav.categories">Categories</a></li>
+          <li><a href="{{ url_for('login') }}" class="hover:text-lagoon transition-colors" data-i18n="f.account">My account</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-display font-bold mb-3.5 text-ink" data-i18n="f.sellers">Sellers</h3>
+        <ul class="space-y-2.5 text-ink/70">
+          <li><a href="{{ url_for('register', role='seller') }}" class="hover:text-lagoon transition-colors" data-i18n="f.become">Become a seller</a></li>
+          <li><a href="{{ url_for('seller_dashboard') }}" class="hover:text-lagoon transition-colors" data-i18n="f.dash">Seller dashboard</a></li>
+          <li><a href="{{ url_for('index') }}#sell" class="hover:text-lagoon transition-colors" data-i18n="f.how">How selling works</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-display font-bold mb-3.5 text-ink" data-i18n="f.company">Company</h3>
+        <ul class="space-y-2.5 text-ink/70">
+          <li><a href="{{ url_for('about') }}" class="hover:text-lagoon transition-colors" data-i18n="nav.about">About</a></li>
+          <li><a href="{{ url_for('contact') }}" class="hover:text-lagoon transition-colors" data-i18n="f.contact">Contact</a></li>
+          <li><a href="{{ url_for('terms') }}" class="hover:text-lagoon transition-colors" data-i18n="f.terms">Terms</a></li>
+          <li><a href="{{ url_for('privacy') }}" class="hover:text-lagoon transition-colors" data-i18n="f.privacy">Privacy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-mist bg-paper/60">
+      <div class="max-w-6xl mx-auto px-5 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink/60">
+        <p data-i18n="f.rights">&copy; 2026 NEYZAJ GLOBAL. All rights reserved.</p>
+        <p class="font-medium text-ink/70">NEYZAJ &middot; Create. Sell. Earn. Anywhere.</p>
+      </div>
+    </div>
+  </footer>
+
+  <button id="backToTop" type="button" aria-label="Back to top" class="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-30 w-11 h-11 rounded-full bg-ink text-paper shadow-card flex items-center justify-center hover:bg-lagoon transition-colors cursor-pointer">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+
+  <!-- Support chat widget -->
+  <button id="chatToggle" type="button" aria-label="Chat with support" aria-expanded="false" aria-controls="chatPanel"
+    class="fixed bottom-6 left-5 sm:bottom-8 sm:left-8 z-40 w-14 h-14 rounded-full bg-ink text-paper shadow-card grid place-items-center hover:bg-lagoon transition-colors cursor-pointer">
+    <svg id="chatToggleIconOpen" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chat"/></svg>
+    <svg id="chatToggleIconClose" class="w-6 h-6 hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-close"/></svg>
+  </button>
+
+  <div id="chatPanel" class="hidden fixed bottom-24 left-5 sm:bottom-28 sm:left-8 z-40 w-[22rem] max-w-[calc(100vw-2.5rem)] h-[30rem] max-h-[70vh] rounded-2xl bg-white border border-mist shadow-card flex flex-col overflow-hidden" role="dialog" aria-label="Support chat" aria-modal="false">
+    <div class="flex items-center justify-between gap-2 px-4 py-3 bg-ink text-paper shrink-0">
+      <p class="font-display font-bold text-sm">NEYZAJ Support</p>
+      <button type="button" id="chatClose" aria-label="Close chat" class="p-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div id="chatMessages" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm" aria-live="polite"></div>
+    <div class="px-4 pb-2">
+      <p class="text-[11px] text-ink/45 leading-snug">AI assistant - may make mistakes. For anything urgent, use <a href="{{ url_for('contact') }}" class="underline hover:text-lagoon">Contact</a>.</p>
+    </div>
+    <form id="chatForm" class="flex items-center gap-2 p-3 border-t border-mist shrink-0">
+      <input id="chatInput" type="text" autocomplete="off" maxlength="2000" placeholder="Ask a question..."
+        class="flex-1 rounded-full border border-mist bg-paper/40 px-4 py-2.5 text-sm text-ink outline-none focus:bg-white focus:border-ink transition">
+      <button type="submit" aria-label="Send" class="shrink-0 w-10 h-10 rounded-full bg-ink text-paper grid place-items-center hover:bg-lagoon transition-colors cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-send"/></svg>
+      </button>
+    </form>
+  </div>
+
+  <script src="{{ url_for('static', filename='i18n.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='main.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='chat.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

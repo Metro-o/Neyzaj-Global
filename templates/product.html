@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set title = product.title if product is mapping else (product.title or 'Product') %}
+{% set slug = product.slug if product is mapping else (product.slug or '') %}
+{% set price = product.price if product is mapping else (product.price or 0) %}
+{% set currency_symbol = (product.currency_symbol if product is mapping else product.currency_symbol) or "$" %}
+{% set category = product.category if product is mapping else (product.category or 'General') %}
+{% set seller_name = (product.seller_name or product.seller) if product is mapping else (product.seller_name or product.seller or 'NEYZAJ Seller') %}
+{% set fulfillment = ((product.fulfillment_type if product is mapping else product.fulfillment_type) or 'digital')|lower %}
+{% set description = product.description if product is mapping else (product.description or '') %}
+{% set image_url = product.image_url if product is mapping else (product.image_url or '') %}
+{% set images = (product.images if product is mapping else product.images) or (image_url and [image_url]) or [] %}
+{% set file_format = product.file_format if product is mapping else (product.file_format or '') %}
+{% set file_size = product.file_size if product is mapping else (product.file_size or '') %}
+{% set stock = product.stock if product is mapping else product.stock %}
+{% set delivery_note = product.delivery_note if product is mapping else (product.delivery_note or '') %}
+{% set moq = (product.moq if product is mapping else product.moq) or 1 %}
+{% set out_of_stock = fulfillment == 'physical' and stock is not none and stock|int <= 0 %}
+
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+  <!-- Breadcrumb -->
+  <nav aria-label="Breadcrumb" class="mb-6 flex items-center gap-2 text-xs text-ink/60">
+    <a href="{{ url_for('index') }}" class="hover:text-ink transition-colors">Home</a>
+    <span>/</span>
+    <a href="{{ url_for('marketplace') }}" class="hover:text-ink transition-colors">Marketplace</a>
+    <span>/</span>
+    <span class="text-ink font-semibold truncate">{{ title }}</span>
+  </nav>
+
+  <!-- Main Product Grid -->
+  <div class="rounded-3xl bg-white border border-mist shadow-soft overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+    <!-- Left: Product Visual -->
+    <div class="lg:col-span-6 bg-paper p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-mist">
+      <div id="productGalleryMain" class="relative w-full aspect-square max-h-[460px] rounded-2xl bg-ink/5 border border-mist overflow-hidden flex items-center justify-center">
+        {% if images %}
+          <img
+            id="productGalleryImg"
+            src="{{ images[0] }}"
+            alt="{{ title }}"
+            class="w-full h-full object-cover"
+          >
+        {% else %}
+          <div class="text-center p-6">
+            <span class="inline-flex w-14 h-14 rounded-2xl bg-ink text-paper items-center justify-center font-display font-extrabold text-xl mb-3">
+              {{ title[:1]|upper }}
+            </span>
+            <p class="text-xs font-semibold text-ink/60">Preview image not uploaded yet</p>
+          </div>
+        {% endif %}
+
+        <!-- Fulfillment Pill Badge -->
+        <span class="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-xs {{ 'bg-lagoon text-paper' if fulfillment == 'digital' else 'bg-marigold text-ink' }}">
+          {% if fulfillment == 'digital' %}
+            Digital Download
+          {% else %}
+            Physical Delivery
+          {% endif %}
+        </span>
+      </div>
+
+      {% if images|length > 1 %}
+      <div class="mt-3 flex gap-2.5 overflow-x-auto pb-1">
+        {% for img in images %}
+        <button type="button"
+          class="product-thumb shrink-0 w-16 h-16 rounded-xl border-2 overflow-hidden transition-colors {{ 'border-lagoon' if loop.first else 'border-mist hover:border-ink/30' }}"
+          data-img="{{ img }}" aria-label="View photo {{ loop.index }} of {{ images|length }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+          <img src="{{ img }}" alt="" class="w-full h-full object-cover">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right: Product Details & Purchase Controls -->
+    <div class="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="inline-block px-3 py-1 rounded-full bg-paper border border-mist text-[11px] font-semibold text-ink/75">
+            {{ category|capitalize }}
+          </span>
+          <span class="text-xs text-ink/60">
+            Sold by <strong class="font-semibold text-ink">{{ seller_name }}</strong>
+          </span>
+        </div>
+
+        <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-ink tracking-tight leading-snug">
+          {{ title }}
+        </h1>
+
+        <div class="mt-4 flex items-baseline gap-3">
+          <span class="font-display font-extrabold text-3xl text-ink">
+            {{ currency_symbol }}{{ "%.2f"|format(price|float) }}
+          </span>
+          <span class="text-xs text-ink/55">
+            {% if fulfillment == 'digital' %}
+              Instant access after payment
+            {% else %}
+              Shipping calculated at checkout
+            {% endif %}
+          </span>
+        </div>
+
+        <!-- Description -->
+        <div class="mt-6 pt-6 border-t border-mist">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-ink/55 mb-2">Overview</h2>
+          <p class="text-sm text-ink/80 leading-relaxed whitespace-pre-line">
+            {{ description or "Reviewed listing available on NEYZAJ GLOBAL." }}
+          </p>
+        </div>
+
+        <!-- Fulfillment / Item Specs -->
+        <div class="mt-6 rounded-2xl bg-paper border border-mist p-4 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-ink/60">Fulfillment Type</span>
+            <span class="font-bold text-ink">
+              {{ "Digital Download" if fulfillment == "digital" else "Physical Delivery" }}
+            </span>
+          </div>
+
+          {% if fulfillment == "digital" %}
+            {% if file_format %}
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-ink/60">Format</span>
+              <span class="font-semibold text-ink">{{ file_format }}</span>
+            </div>
+            {% endif %}
+            {% if file_size %}
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-ink/60">File Size</span>
+              <span class="font-semibold text-ink">{{ file_size }}</span>
+            </div>
+            {% endif %}
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-ink/60">Delivery Method</span>
+              <span class="font-semibold text-lagoon">Instant download in account</span>
+            </div>
+          {% else %}
+            {% if stock is not none %}
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-ink/60">Availability</span>
+              <span class="font-semibold text-ink">{{ stock }} in stock</span>
+            </div>
+            {% endif %}
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-ink/60">Shipping</span>
+              <span class="font-semibold text-ink">{{ delivery_note or "Tracked delivery after order confirmation" }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Add to Cart Form -->
+      {% if out_of_stock %}
+      <div class="mt-8 pt-6 border-t border-mist space-y-4">
+        <button type="button" disabled class="w-full py-3 px-6 rounded-full bg-ink/10 text-ink/40 text-sm font-semibold cursor-not-allowed">
+          Out of Stock
+        </button>
+        <div class="flex items-center justify-between text-[11px] text-ink/55 pt-1">
+          <span>Check back soon, or ask the seller for a restock.</span>
+          <a href="{{ url_for('marketplace') }}" class="font-semibold text-ink hover:text-lagoon transition-colors">
+            &larr; Continue browsing
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <form action="{{ url_for('add_to_cart') }}" method="post" class="js-cart-form mt-8 pt-6 border-t border-mist space-y-4" data-action="add">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="slug" value="{{ slug }}">
+
+        <div class="flex items-center gap-3">
+          {% if fulfillment == "digital" %}
+            <input type="hidden" name="quantity" value="1">
+          {% else %}
+            <label for="qtyInput" class="text-xs font-semibold text-ink/75">Qty</label>
+            <input
+              id="qtyInput"
+              name="quantity"
+              type="number"
+              min="1"
+              max="{{ stock if stock is not none and stock|int > 0 else 99 }}"
+              value="1"
+              class="w-20 rounded-xl border border-mist bg-paper/50 px-3 py-2.5 text-sm font-semibold text-ink text-center outline-none focus:border-ink"
+            >
+          {% endif %}
+
+          <button
+            type="submit"
+            class="flex-1 py-3 px-6 rounded-full bg-ink text-paper text-sm font-semibold hover:bg-lagoon transition-colors shadow-xs cursor-pointer"
+          >
+            Add to Cart
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-ink/55 pt-1">
+          <span>Secure NEYZAJ GLOBAL checkout</span>
+          <a href="{{ url_for('marketplace') }}" class="font-semibold text-ink hover:text-lagoon transition-colors">
+            &larr; Continue browsing
+          </a>
+        </div>
+      </form>
+      {% endif %}
+
+      {% if fulfillment == "physical" %}
+      <details class="mt-4 rounded-xl border border-mist bg-paper/40 px-4 py-3">
+        <summary class="text-xs font-semibold text-lagoon cursor-pointer select-none">Need a bulk quote?</summary>
+        <form action="{{ url_for('submit_rfq') }}" method="post" class="mt-3 space-y-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="slug" value="{{ slug }}">
+          <div class="flex items-center gap-3">
+            <label for="rfqQty" class="text-xs font-semibold text-ink/75 shrink-0">Quantity</label>
+            <input id="rfqQty" name="quantity" type="number" min="1" value="{{ moq }}"
+              class="w-24 rounded-xl border border-mist bg-white px-3 py-2 text-sm font-semibold text-ink outline-none focus:border-ink">
+          </div>
+          <textarea name="notes" rows="2" placeholder="Tell the seller about your order (company, delivery timeline, etc.)"
+            class="w-full rounded-xl border border-mist bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-ink resize-none"></textarea>
+          <button type="submit" class="px-5 py-2 rounded-full bg-ink text-paper text-xs font-semibold hover:bg-lagoon transition-colors cursor-pointer">
+            Request Quote
+          </button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Related Products -->
+  {% if related_products %}
+  <div class="mt-12">
+    <h2 class="font-display font-extrabold text-xl text-ink mb-5">More from NEYZAJ GLOBAL</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {% for item in related_products %}
+        {% set r_slug = item.slug if item is mapping else item.slug %}
+        {% set r_title = item.title if item is mapping else item.title %}
+        {% set r_price = item.price if item is mapping else item.price %}
+        {% set r_currency_symbol = (item.currency_symbol if item is mapping else item.currency_symbol) or "$" %}
+        {% set r_img = item.image_url if item is mapping else item.image_url %}
+        <a href="{{ url_for('product', slug=r_slug) }}" class="group rounded-2xl bg-white border border-mist p-4 hover:border-ink/30 transition flex flex-col justify-between">
+          <div>
+            <div class="aspect-square rounded-xl bg-paper overflow-hidden mb-3 flex items-center justify-center">
+              {% if r_img %}
+                <img src="{{ r_img }}" alt="{{ r_title }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+              {% else %}
+                <span class="font-display font-bold text-lg text-ink/40">{{ r_title[:1]|upper }}</span>
+              {% endif %}
+            </div>
+            <h3 class="font-display font-bold text-sm text-ink line-clamp-1 group-hover:text-lagoon transition-colors">{{ r_title }}</h3>
+          </div>
+          <p class="mt-2 font-display font-extrabold text-sm text-ink">{{ r_currency_symbol }}{{ "%.2f"|format(r_price|float) }}</p>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var mainImg = document.getElementById('productGalleryImg');
+  var thumbs = document.querySelectorAll('.product-thumb');
+  if (!mainImg || !thumbs.length) return;
+
+  thumbs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      mainImg.src = btn.dataset.img;
+      thumbs.forEach(function (b) {
+        b.classList.toggle('border-lagoon', b === btn);
+        b.classList.toggle('border-mist', b !== btn);
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}
