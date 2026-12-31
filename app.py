@@ -509,6 +509,11 @@ def _save_cover_image(file_storage, slug):
 
 
 MIN_PRODUCT_IMAGES = 6
+MIN_PRODUCT_IMAGES_DIGITAL = 2
+
+
+def _min_product_images(fulfillment_type):
+    return MIN_PRODUCT_IMAGES_DIGITAL if fulfillment_type == "digital" else MIN_PRODUCT_IMAGES
 
 
 def _save_product_images(file_storages, slug):
@@ -1726,8 +1731,8 @@ def new_product():
             error = "Please choose a fulfillment type."
         elif price is None or price <= 0:
             error = "Please enter a valid price greater than 0."
-        elif len(image_files) < MIN_PRODUCT_IMAGES:
-            error = f"Please upload at least {MIN_PRODUCT_IMAGES} product photos (you selected {len(image_files)})."
+        elif len(image_files) < _min_product_images(form["fulfillment_type"]):
+            error = f"Please upload at least {_min_product_images(form['fulfillment_type'])} product photos (you selected {len(image_files)})."
         elif form["fulfillment_type"] == "digital" and not (asset_file and asset_file.filename) and not form["file_url"]:
             error = "Please upload a private deliverable file or provide a valid file link."
         elif form["fulfillment_type"] == "digital" and form["file_url"] and not _is_http_url(form["file_url"]):
@@ -1735,10 +1740,11 @@ def new_product():
         else:
             slug = _unique_product_slug(form["title"])
             image_urls = _save_product_images(image_files, slug)
-            if len(image_urls) < MIN_PRODUCT_IMAGES:
+            min_images = _min_product_images(form["fulfillment_type"])
+            if len(image_urls) < min_images:
                 error = (
                     f"Only {len(image_urls)} of {len(image_files)} photos uploaded successfully "
-                    f"(need at least {MIN_PRODUCT_IMAGES}). Please check the file types (PNG/JPEG/WEBP) and try again."
+                    f"(need at least {min_images}). Please check the file types (PNG/JPEG/WEBP) and try again."
                 )
             else:
                 product_data = {
@@ -1791,7 +1797,8 @@ def new_product():
         error=error,
         form=form,
         categories=categories,
-        min_product_images=MIN_PRODUCT_IMAGES,
+        min_images_digital=MIN_PRODUCT_IMAGES_DIGITAL,
+        min_images_physical=MIN_PRODUCT_IMAGES,
     )
 
 
@@ -1902,14 +1909,15 @@ def edit_product(slug):
             error = "Please enter a valid price greater than 0."
         elif fulfillment == "digital" and form["file_url"] and not _is_http_url(form["file_url"]):
             error = "File link must be a valid http:// or https:// URL."
-        elif image_files and len(image_files) < MIN_PRODUCT_IMAGES:
-            error = f"To replace the photos, upload at least {MIN_PRODUCT_IMAGES} (you selected {len(image_files)}). Leave the field blank to keep your current photos."
+        elif image_files and len(image_files) < _min_product_images(fulfillment):
+            error = f"To replace the photos, upload at least {_min_product_images(fulfillment)} (you selected {len(image_files)}). Leave the field blank to keep your current photos."
         else:
             image_urls = _save_product_images(image_files, slug) if image_files else []
-            if image_files and len(image_urls) < MIN_PRODUCT_IMAGES:
+            min_images = _min_product_images(fulfillment)
+            if image_files and len(image_urls) < min_images:
                 error = (
                     f"Only {len(image_urls)} of {len(image_files)} photos uploaded successfully "
-                    f"(need at least {MIN_PRODUCT_IMAGES}). Please check the file types (PNG/JPEG/WEBP) and try again."
+                    f"(need at least {min_images}). Please check the file types (PNG/JPEG/WEBP) and try again."
                 )
             else:
                 new_image_url = image_urls[0] if image_urls else None
@@ -1991,7 +1999,7 @@ def edit_product(slug):
         slug=slug,
         current_status=current_status,
         current_images=current_images,
-        min_product_images=MIN_PRODUCT_IMAGES,
+        min_product_images=_min_product_images(fulfillment),
     )
 
 
