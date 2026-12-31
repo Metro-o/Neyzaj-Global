@@ -676,7 +676,8 @@ def get_rfqs_by_seller(seller_email):
 
 
 def create_rfq(product_slug, product_title, seller_email, buyer_email, quantity, notes):
-    _RFQS.add({
+    doc_ref = _RFQS.document()
+    doc_ref.set({
         "product_slug": product_slug,
         "product_title": product_title,
         "seller_email": (seller_email or "").strip().lower(),
@@ -686,6 +687,43 @@ def create_rfq(product_slug, product_title, seller_email, buyer_email, quantity,
         "status": "open",
         "created_at": firestore.SERVER_TIMESTAMP,
     })
+    return doc_ref.id
+
+
+def respond_to_rfq(rfq_id, seller_email, quoted_price, message):
+    """Returns the updated RFQ data on success, or None if not found / not owned by this seller."""
+    doc_ref = _RFQS.document(rfq_id)
+    snap = doc_ref.get()
+    if not snap.exists:
+        return None
+    data = snap.to_dict() or {}
+    if (data.get("seller_email") or "") != (seller_email or "").strip().lower():
+        return None
+    update = {
+        "status": "quoted",
+        "quoted_price": quoted_price,
+        "quoted_message": message,
+        "quoted_at": firestore.SERVER_TIMESTAMP,
+    }
+    doc_ref.update(update)
+    data.update(update)
+    data["id"] = rfq_id
+    return data
+
+
+def close_rfq(rfq_id, seller_email):
+    """Returns the updated RFQ data on success, or None if not found / not owned by this seller."""
+    doc_ref = _RFQS.document(rfq_id)
+    snap = doc_ref.get()
+    if not snap.exists:
+        return None
+    data = snap.to_dict() or {}
+    if (data.get("seller_email") or "") != (seller_email or "").strip().lower():
+        return None
+    doc_ref.update({"status": "closed"})
+    data["status"] = "closed"
+    data["id"] = rfq_id
+    return data
 
 
 def create_order_transactional(user_email, items, shipping=None, fx_rates=None, payment_provider="pending_gateway"):

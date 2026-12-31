@@ -345,12 +345,48 @@
     {% if rfqs %}
     <div class="divide-y divide-mist">
       {% for r in rfqs %}
-      <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div>
-          <p class="font-semibold text-ink">{{ r.product_title or r.product_slug }} &middot; Qty {{ r.quantity }}</p>
-          <p class="text-ink/60 mt-0.5">{{ r.buyer_email }} &mdash; {{ r.notes }}</p>
+      {% set rfq_status = r.status or 'open' %}
+      <div class="py-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="font-semibold text-ink">{{ r.product_title or r.product_slug }} &middot; Qty {{ r.quantity }}</p>
+            <p class="text-ink/60 mt-0.5">{{ r.buyer_email }} &mdash; {{ r.notes }}</p>
+            {% if rfq_status == 'quoted' %}
+            <p class="text-lagoon font-semibold mt-1">Quoted {{ current_currency }} {{ "%.2f"|format(r.quoted_price or 0) }} &mdash; {{ r.quoted_message }}</p>
+            {% endif %}
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2.5 py-1 rounded-full font-bold uppercase bg-mist text-ink">{{ rfq_status }}</span>
+            {% if rfq_status != 'closed' %}
+            <button type="button" class="rfq-open-btn px-3 py-1 rounded-full bg-ink text-paper font-semibold cursor-pointer" data-rfq-target="rfq-form-{{ r.id }}">
+              Open
+            </button>
+            {% endif %}
+          </div>
         </div>
-        <span class="px-2.5 py-1 rounded-full font-bold uppercase bg-mist text-ink">{{ r.status or 'open' }}</span>
+        {% if rfq_status != 'closed' %}
+        <div id="rfq-form-{{ r.id }}" class="hidden mt-3 rounded-xl border border-mist bg-paper/40 p-4 space-y-3">
+          <form method="post" action="{{ url_for('seller_respond_rfq', rfq_id=r.id) }}" class="space-y-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="flex items-center gap-3">
+              <label class="font-semibold text-ink/75 shrink-0">Quoted price ({{ current_currency }})</label>
+              <input type="number" step="0.01" min="0.01" name="quoted_price" value="{{ r.quoted_price or '' }}" required
+                class="w-32 rounded-xl border border-mist bg-white px-3 py-2 text-sm font-semibold text-ink outline-none focus:border-ink">
+            </div>
+            <textarea name="message" rows="2" placeholder="Message to the buyer (delivery timeline, terms, etc.)" required
+              class="w-full rounded-xl border border-mist bg-white px-3.5 py-2.5 text-sm text-ink outline-none focus:border-ink resize-none">{{ r.quoted_message or '' }}</textarea>
+            <button type="submit" class="px-4 py-2 rounded-full bg-lagoon text-paper font-semibold cursor-pointer">
+              Send Quote
+            </button>
+          </form>
+          <form method="post" action="{{ url_for('seller_close_rfq', rfq_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="px-4 py-2 rounded-full border border-coral/40 text-coral font-semibold cursor-pointer">
+              Close without quoting
+            </button>
+          </form>
+        </div>
+        {% endif %}
       </div>
       {% endfor %}
     </div>
@@ -377,6 +413,14 @@
       panels.forEach(function (p) {
         p.classList.toggle('hidden', p.id !== 'panel-' + target);
       });
+    });
+  });
+
+  var rfqOpenBtns = document.querySelectorAll('.rfq-open-btn');
+  rfqOpenBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = document.getElementById(btn.getAttribute('data-rfq-target'));
+      if (target) target.classList.toggle('hidden');
     });
   });
 

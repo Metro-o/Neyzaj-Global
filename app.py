@@ -639,16 +639,75 @@ def submit_rfq():
         quantity = 1
     notes = (request.form.get("notes") or "").strip()[:1000]
 
+    seller_email = product_item.get("seller_email")
     firestore_db.create_rfq(
         product_slug=slug,
         product_title=product_item.get("title"),
-        seller_email=product_item.get("seller_email"),
+        seller_email=seller_email,
         buyer_email=session["user_email"],
         quantity=quantity,
         notes=notes,
     )
+    if seller_email:
+        firestore_db.create_notification(
+            seller_email, "rfq_received",
+            f"New bulk quote request for '{product_item.get('title')}' (qty {quantity}).",
+            link=url_for("seller_dashboard"),
+        )
     flash("Your bulk quote request has been sent to the seller.", "success")
     return redirect(url_for("product", slug=slug))
+
+
+@app.post("/seller/rfq/<rfq_id>/respond")
+def seller_respond_rfq(rfq_id):
+    guard = _require_seller()
+    if guard:
+        return guard
+
+    try:
+        quoted_price = float(request.form.get("quoted_price") or "")
+    except (TypeError, ValueError):
+        quoted_price = None
+    message = (request.form.get("message") or "").strip()[:1000]
+
+    if quoted_price is None or quoted_price <= 0:
+        flash("Please enter a valid quoted price greater than 0.", "error")
+        return redirect(url_for("seller_dashboard"))
+    if len(message) < 2:
+        flash("Please include a short message with your quote.", "error")
+        return redirect(url_for("seller_dashboard"))
+
+    updated = firestore_db.respond_to_rfq(rfq_id, session["user_email"], quoted_price, message)
+    if not updated:
+        abort(404)
+
+    seller = firestore_db.get_user(session["user_email"]) or {}
+    currency = seller.get("currency") or DEFAULT_CURRENCY
+    if currency not in CURRENCIES:
+        currency = DEFAULT_CURRENCY
+    symbol = CURRENCIES[currency]["symbol"]
+
+    firestore_db.create_notification(
+        updated["buyer_email"], "rfq_quoted",
+        f"You received a quote for '{updated.get('product_title') or updated.get('product_slug')}': "
+        f"{symbol}{quoted_price:,.2f} - {message}",
+        link=url_for("product", slug=updated.get("product_slug")),
+    )
+    flash("Quote sent to the buyer.", "success")
+    return redirect(url_for("seller_dashboard"))
+
+
+@app.post("/seller/rfq/<rfq_id>/close")
+def seller_close_rfq(rfq_id):
+    guard = _require_seller()
+    if guard:
+        return guard
+
+    updated = firestore_db.close_rfq(rfq_id, session["user_email"])
+    if not updated:
+        abort(404)
+    flash("RFQ closed.", "success")
+    return redirect(url_for("seller_dashboard"))
 
 
 @app.post("/cart/add")
