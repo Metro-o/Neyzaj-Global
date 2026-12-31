@@ -74,7 +74,7 @@ else:
 
 ADMIN_COOKIE_NAME = "neyzaj_admin_sid"
 ADMIN_IDLE_SECONDS = 30 * 60
-USER_IDLE_SECONDS = 30 * 60
+USER_IDLE_SECONDS = 5 * 60
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9.+_-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
